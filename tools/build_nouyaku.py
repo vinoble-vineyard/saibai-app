@@ -8,6 +8,8 @@
 import concurrent.futures, sys, time
 import csv, datetime, html, http.cookiejar, io, json, pathlib, re, unicodedata, urllib.parse, urllib.request, zipfile
 
+import rac
+
 SITE = 'https://pesticide.maff.go.jp'
 OUT = pathlib.Path(__file__).resolve().parent.parent / 'nouyaku.json'
 opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
@@ -77,7 +79,7 @@ def merge(regs):
     uses.sort(key=lambda u: 'only' in u)
     a = regs[0]
     return {'name': a['name'] if len(regs) == 1 else plain_name(a['name']), 'type': a['type'], 'kind': a['kind'],
-            'active': a['active'], 'regs': [{'no': x['no'], 'name': x['name'], 'company': x['company']} for x in regs], 'uses': uses}
+            'active': a['active'], **rac.lookup(a['type'], a['kind']), 'regs': [{'no': x['no'], 'name': x['name'], 'company': x['company']} for x in regs], 'uses': uses}
 
 
 def for_grape(crop):
@@ -131,7 +133,7 @@ def main():
         groups.setdefault((plain_name(x['name']), x['type'], x['kind'], x['form'], tuple(x['active'])), []).append(x)
     out = sorted(map(merge, groups.values()), key=lambda x: (x['type'], x['name'], int(x['regs'][0]['no'])))
     today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date().isoformat()
-    OUT.write_text(json.dumps({'date': today, 'items': out}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
+    OUT.write_text(json.dumps({'date': today, 'sources': rac.SOURCES, 'items': out}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     kinds = {}
     for x in out:
         kinds[x['kind']] = kinds.get(x['kind'], 0) + 1

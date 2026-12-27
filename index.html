@@ -69,7 +69,7 @@ a{color:inherit}
 .tabs button{background:none;color:inherit;border-radius:0;border-bottom:3px solid transparent;padding:8px 12px}
 .tabs button[aria-selected=true]{border-color:var(--accent)}
 #paneN{grid-column:1/-1;grid-row:2/-1;overflow-y:auto;padding:16px}
-#paneN>div{max-width:920px;margin:0 auto}
+#paneN>div{max-width:1180px;margin:0 auto}
 .nq{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:0 12px}
 .kinds{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .kinds button{background:none;color:inherit;border:1.5px solid var(--faint);font-weight:400}
@@ -78,12 +78,20 @@ a{color:inherit}
 #nList details{padding:0}
 #nList summary{padding:10px 4px;gap:10px;font-weight:400}#nList summary:hover{background:var(--hover)}
 #nList summary::before{margin:0;font-weight:700}
-#nList summary>span{display:grid;overflow-wrap:anywhere}
+#nList summary>span{display:grid;overflow-wrap:anywhere;flex:1}
+#nList .sum{display:grid;grid-template-columns:92px 150px 116px 84px;gap:4px 12px;flex:none}
+#nList .sum.cu{grid-template-columns:92px 150px 116px 84px 76px}
+#nList .sum div{line-height:1.35;overflow-wrap:anywhere}
+#nList .sum small{display:block;font-size:12px}
+#nList .sum b{font-size:15px;font-variant-numeric:tabular-nums}
+#nList .sum em{display:block;font-style:normal;font-size:12px;font-weight:700;color:var(--bad)}
+#nList .t-no,#nList .t-un{color:var(--ink2);font-weight:400}
 #nList summary b{font-size:17px}#nList small{font-size:14px;color:var(--ink2)}
 #nList ul{list-style:none;margin:0 0 14px 26px;padding:0}
 #nList li{padding:8px 0;border-top:1px dashed var(--line);overflow-wrap:anywhere}
 #nList .only{color:var(--bad);font-weight:700}
 #nList li b,#nList li small{display:block}
+@media(max-width:1000px){#nList summary{flex-wrap:wrap}#nList summary>span{flex:1 1 calc(100% - 40px)}#nList .sum,#nList .sum.cu{flex:1 1 100%;margin-left:24px;grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:800px){.nq{grid-template-columns:minmax(0,1fr)}body{grid-template:auto minmax(0,46dvh) minmax(0,1fr)/minmax(0,1fr)}main{grid-row:2}aside{grid-row:3;border-right:0;border-top:1px solid var(--line)}header{padding:8px 12px}h1{font-size:17px}#search button{padding:8px 12px}}
 </style>
 </head>
@@ -542,7 +550,7 @@ $('file').onchange = async () => {
 const KINDS = {殺菌剤: ['殺菌剤', '殺虫殺菌剤', '殺菌植調剤'], 殺虫剤: ['殺虫剤', '殺虫殺菌剤'], 除草剤: ['除草剤'], 植物成長調整剤: ['植物成長調整剤', '殺菌植調剤']};
 const OTHER = 'その他（展着剤など）', KNOWN = Object.values(KINDS).flat();
 const inKind = (x, k) => k === OTHER ? !KNOWN.includes(x.kind) : KINDS[k].includes(x.kind);
-let drugs = null, kind = '殺菌剤';
+let drugs = null, sources = {}, kind = '殺菌剤';
 const el = (tag, txt, ...kids) => { const e = document.createElement(tag); if (txt) e.textContent = txt; e.append(...kids); return e; };
 // 全角・半角、ひらがな・カタカナ、大文字・小文字の違いを無視して探す
 const fold = s => s.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96)).replace(/[‐－ー−-]/g, 'ー');
@@ -552,15 +560,58 @@ async function loadDrugs() {
     const res = await fetch('nouyaku.json', {cache: 'no-cache'});
     if (!res.ok) throw new Error(res.status);
     const d = await res.json();
-    drugs = d.items;
-    for (const x of drugs) x.key = fold([x.name, x.type, ...x.active.map(a => a[0]), ...x.regs.flatMap(r => [r.no, r.name, r.company]), ...x.uses.flatMap(u => u.pests)].join('\n'));
+    drugs = d.items; sources = d.sources;
+    for (const x of drugs) x.key = fold([x.name, x.type, ...x.rac.map(c => c.join('')), ...x.active.map(a => a[0]), ...x.regs.flatMap(r => [r.no, r.name, r.company]), ...x.uses.flatMap(u => u.pests)].join('\n'));
     const link = el('a', '農林水産省 農薬登録情報提供システム');
     link.href = 'https://pesticide.maff.go.jp/'; link.target = '_blank'; link.rel = 'noopener';
     $('nWarn').textContent = `${d.date.replace(/-0?/g, '/')}時点の登録情報です。その後に変更や失効があるかもしれません。使う前に、必ず製品のラベルを確認してください。`;
     $('nSrc').replaceChildren('出典：', link, `の検索結果を加工して作成。メーカー名だけが違う農薬は、有効成分・含有量・剤型が同じものを1件にまとめています。「ぶどう」のほか、「果樹類」などぶどうを含む作物名の登録も入れています。特定の品種や栽培方法だけに使えるものは「作物」に書いてあります。`);
+    const rac = el('a', 'クロップライフジャパンの分類表'); rac.href = 'https://www.croplifejapan.org/activity/mechanism.html'; rac.target = '_blank'; rac.rel = 'noopener';
+    $('nSrc').after(el('p', '', el('small', 'FRAC（殺菌剤）・IRAC（殺虫剤）コードは作用の仕組みの分類で、', rac, 'によります。同じ番号の農薬を続けて使うと、効かなくなりやすくなります。')),
+      el('p', '', el('small', '治療効果は、感染した後の散布でも効くかどうかの目安です。主に系統ごとの評価で、ブドウの病害ごとに確かめたものではありません。混合剤は、成分のどれか1つにあれば「あり」としています。「△」は資料の表記のままで、「あり」と「なし」の間の区分です。「あり」でも、耐性菌が出ている園では効かないことがあります。')));
     renderPests();
     renderDrugs();
   } catch { $('nCount').textContent = '農薬のデータを読み込めませんでした。インターネット接続を確認して、もう一度タブを開いてください。'; }
+}
+// 一覧の右側に出す要点。病害虫などで値が違うときは、幅を出したうえで「条件で違う」と付ける
+const pick = (uses, label) => [...new Set(uses.map(u => (u.how.find(h => h[0] === label) || [])[1] || ''))];
+const cut = v => v.replace(/\(.*?\)/g, '').trim();
+function sumRate(uses) {
+  const v = pick(uses, '希釈倍数・使用量').filter(Boolean);
+  if (!v.length) return ['記載なし'];
+  if (v.length === 1) return cut(v[0]).length <= 24 ? [cut(v[0]), v[0].includes('但し') && '条件あり'] : ['詳細を見る'];
+  const n = v.map(t => t.match(/^(\d+)(?:～(\d+))?倍$/));
+  if (n.some(m => !m)) return ['詳細を見る', '条件で違う'];
+  const all = n.flatMap(m => [+m[1], +(m[2] || m[1])]);
+  return [`${Math.min(...all)}～${Math.max(...all)}倍`, '条件で違う'];
+}
+function sumDays(uses) {
+  const v = pick(uses, '使用時期'), day = t => /収穫前日/.test(t) ? 1 : +(t.match(/収穫(\d+)日前/) || [])[1] || null;
+  const d = [...new Set(v.map(day))], known = d.filter(Boolean).sort((a, b) => a - b), say = n => n === 1 ? '前日' : n + '日前';
+  if (!known.length) return v.length > 1 ? ['詳細を見る', '条件で違う'] : !v[0] ? ['記載なし'] : v[0].length <= 14 ? [v[0]] : ['詳細を見る', '時期の条件あり'];
+  const text = known.length > 1 ? `${known[0] === 1 ? '前日' : known[0]}～${say(known.at(-1))}` : say(known[0]);
+  return [text, d.length > 1 ? '条件で違う' : v.some(t => !/^収穫(前日|\d+日前)まで$/.test(t)) && '時期の条件あり'];
+}
+function sumTimes(uses) {
+  const v = pick(uses, '本剤の使用回数'), num = [...new Set(v.map(t => +(t.match(/^(\d+)回/) || [])[1] || null))], known = num.filter(Boolean);
+  if (!known.length) return ['記載なし'];
+  const lo = Math.min(...known), hi = Math.max(...known);
+  return [(lo === hi ? hi : `${lo}～${hi}`) + '回', num.length > 1 ? '条件で違う' : v.some(t => /但し|開花/.test(t)) && '条件あり'];
+}
+const CURE = {'○': 'あり', '△': '△', '×': 'なし', 不明: '不明'};
+function summary(x, pest) {
+  const uses = x.uses.filter(u => hasPest(u, pest)), fung = kind === '殺菌剤';
+  const cell = (label, [v, note], cls) => { const b = el('b', v); if (cls) b.className = cls; return el('div', '', el('small', label), b, ...(note ? [el('em', note)] : [])); };
+  const groups = ['FRAC', 'IRAC'].map(g => [g, x.rac.filter(c => c[0] === g).map(c => c[1]).join('＋')]).filter(g => g[1]);
+  const box = el('span', '', groups.length ? el('div', '', ...groups.flatMap(([g, c]) => [el('small', g), el('b', c)]))
+    : fung || kind === '殺虫剤' ? cell(fung ? 'FRAC' : 'IRAC', ['分類なし'], 't-un') : el('div'),
+    cell('倍率・使用量', sumRate(uses)), cell(/日前?$/.test(sumDays(uses)[0]) ? '収穫前日数' : '使用時期', sumDays(uses)), cell('使用回数', sumTimes(uses)));
+  box.className = 'sum';
+  if (fung) {
+    const c = x.uses.some(u => u.pests.length) ? CURE[x.cure || '不明'] : '対象外';
+    box.classList.add('cu'); box.append(cell('治療効果', [c], x.cure === '×' ? 't-no' : c === '不明' || c === '対象外' ? 't-un' : ''));
+  }
+  return box;
 }
 const hasPest = (u, p) => !p || u.pests.includes(p);
 function renderPests() {
@@ -583,7 +634,7 @@ function renderDrugs() {
   const list = hit.filter(x => inKind(x, kind) && x.uses.some(u => hasPest(u, pest)));
   $('nCount').textContent = list.length ? `${kind} ${list.length}件（登録の数では${list.reduce((s, x) => s + x.regs.length, 0)}件）。名前を押すと、使える病害虫と使い方が出ます。` : `この条件に合う${kind}はありません。${!pest && hit.length ? 'ほかの用途には' + hit.length + '件あります。' : ''}`;
   $('nList').replaceChildren(...list.map(x => {
-    const d = el('details', '', el('summary', '', el('span', '', el('b', x.name), el('small', [x.type, x.kind !== kind && kind !== OTHER && x.kind, x.regs.length > 1 ? `${x.regs.length}件の登録をまとめて表示` : x.regs[0].company].filter(Boolean).join('・')))));
+    const d = el('details', '', el('summary', '', el('span', '', el('b', x.name), el('small', [x.type, x.kind !== kind && kind !== OTHER && x.kind, x.regs.length > 1 ? `${x.regs.length}件の登録をまとめて表示` : x.regs[0].company].filter(Boolean).join('・'))), summary(x, pest)));
     d.ontoggle = () => { if (d.open && d.children.length === 1) d.append(drugUses(x, pest)); };
     return d;
   }));
@@ -594,6 +645,10 @@ function drugUses(x, pest) {
   const ul = el('ul', '', ...x.uses.filter(u => hasPest(u, pest)).map(u => li(u.pests.join('、') || u.purpose || '（適用病害虫の記載なし）',
     ...(u.only ? [only(`${u.only.map(i => regName(x, x.regs[i])).join('、')} だけの登録`)] : []),
     el('small', u.how.map(([k, v]) => `${k}：${v}`).join('　')))));
+  if (x.cureBy) {
+    const used = [...new Set(x.cureBy.map(c => c[2]).filter(Boolean))].map(k => { const a = el('a', sources[k][0]); a.href = sources[k][1]; a.target = '_blank'; a.rel = 'noopener'; return a; });
+    ul.append(li('治療効果（成分ごと）', el('small', x.cureBy.map(c => `${c[0]}：${CURE[c[1]]}`).join('、')), ...(used.length ? [el('small', '資料：', ...used.flatMap((a, i) => i ? ['、', a] : [a]))] : [])));
+  }
   ul.append(li('有効成分', el('small', x.active.map(([n, c]) => `${n} ${c}`).join('、'))),
     li('登録', ...x.regs.map(r => {
       const a = el('a', r.name);

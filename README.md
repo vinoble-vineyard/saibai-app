@@ -5,4 +5,4 @@
 - `index.html` と農薬データの `nouyaku.json` で動きます。登録や料金、APIキーは不要です。
 - 圃場データは、使う人のブラウザの中にだけ保存します。バックアップファイルをこのリポジトリに入れないでください。
 - 地図は[地理院タイル](https://maps.gsi.go.jp/development/ichiran.html)、住所の検索は国土地理院の地名検索を使います。検索した言葉は国土地理院のサーバーに送られます。
-- 農薬データは[農林水産省 農薬登録情報提供システム](https://pesticide.maff.go.jp/)の検索結果を加工したものです。`python3 tools/build_nouyaku.py` で最新に作り直せます。
+- 農薬データは[農林水産省 農薬登録情報提供システム](https://pesticide.maff.go.jp/)の検索結果を加工したものです。`python3 tools/build_nouyaku.py` で最新に作り直せます。FRAC・IRACコードと治療効果は `tools/rac.py` に出典と一緒にまとめています。
