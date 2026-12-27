@@ -128,7 +128,7 @@ a{color:inherit}
     <button id="add">地図から圃場を登録</button>
     <p id="syncLine" class="note" role="status" hidden></p>
     <ul id="list"></ul>
-    <p id="empty" class="note">まだ圃場がありません。上の検索で場所を開き、「地図から圃場を登録」を押して、圃場の角を順にタップしてください。<br><br>前に登録した圃場が出ないときは、消えたのではなく、登録したときのブラウザに残っていることがあります。Safari、Chrome、Dockに追加したアプリは、それぞれ別に保存します。圃場が出るほうで「バックアップを保存」し、ここで「ファイルを取り込む」と移せます。</p>
+    <p id="empty" class="note">まだ圃場がありません。上の検索で場所を開き、「地図から圃場を登録」を押して、圃場の角を順にタップしてください。<br><br>前に登録した圃場が出ないときは、消えたのではなく、登録したときのブラウザに残っていることがあります。Safari、Chrome、Dockに追加したアプリは、それぞれ別に保存します。圃場が出るほうと、ここの両方で「どの端末でも同じ圃場を出す」からログインすると、同じ圃場が出ます。</p>
     <details id="calBox">
       <summary>面積を実際に合わせる</summary>
       <p class="note">実際の面積がわかる圃場を1つ選んで入力すると、同じ比率ですべての圃場の面積を直します。</p>
@@ -155,7 +155,7 @@ a{color:inherit}
     </details>
     <details>
       <summary>取り込み・バックアップ</summary>
-      <p class="note">圃場はこのブラウザの中だけに保存されます。別の端末に移すときや、消えたときに備えて、バックアップを保存してください。</p>
+      <p class="note">消えたときに備えて、ときどきバックアップを保存してください。</p>
       <div class="row"><button class="ghost" id="backup">バックアップを保存</button><button class="ghost" id="pick">ファイルを取り込む</button></div>
       <p class="note">取り込めるのは、このアプリのバックアップ（.json）と、GoogleマイマップやGoogle Earthで描いた区画（.kml）です。</p>
       <input type="file" id="file" accept=".json,.kml,.kmz" hidden>
@@ -834,7 +834,7 @@ for (const k in TABS) $(TABS[k]).onclick = () => { history.replaceState(null, ''
 // ---- 共有の保存場所（Firebase） ----
 // 端末のlocalStorageを手元の控えとして使い続け、変えた圃場だけを送る。送れていない変更はSYNCに残し、つながったときに送り直す。
 // FIREBASEの値は公開してよい接続先の情報。読み書きの制限はFirestoreのルール（users/{uid}は本人だけ）で行う。
-const FIREBASE = null;
+const FIREBASE = {apiKey: 'AIzaSyDE4s7_8T1tCNpGkwvnSJ8zcLga1-rbJA8', authDomain: 'saibai-app.firebaseapp.com', projectId: 'saibai-app', appId: '1:792562456157:web:c096b333cbbe8ea44c1fb4'};
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
 const SYNC = 'saibai:sync'; // {uid, email, pending: {圃場id: 印}, cal: 印}
 let fb = null, user = null, stop = null, waiting = null, server = {}, syncErr = '';
