@@ -72,7 +72,7 @@ a{color:inherit}
 #paneN>div,#paneK>div{max-width:1180px;margin:0 auto}
 .nq{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:0 12px}
 .kinds{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
-.wx{overflow-x:auto;margin:0 0 12px;border-bottom:1px solid var(--line)}
+.wx{container-type:inline-size;overflow-x:auto;margin:0 0 12px;border-bottom:1px solid var(--line)}
 .wx table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
 .wx th,.wx td{padding:7px 10px;text-align:right;white-space:nowrap;border-top:1px solid var(--line)}
 .wx thead th{font-size:13px;font-weight:700;color:var(--ink2);line-height:1.3;border:0}
@@ -82,6 +82,17 @@ a{color:inherit}
 .wx tfoot td,.wx tfoot th{font-weight:700;border-top:2px solid var(--faint)}
 .wx tbody tr:hover>*{background:var(--hover)}
 .wx .est{color:var(--ink2)}.wx .est small{display:block;font-size:12px;font-weight:400}
+.wx tbody th button{background:none;color:inherit;border-radius:0;padding:0;min-height:30px;font-size:16px;text-decoration:underline;text-underline-offset:4px}
+.wx tbody th button::before{content:'＋';display:inline-block;width:1.2em}.wx tbody th button[aria-expanded=true]::before{content:'－'}
+.wx tbody th:has(button){padding-block:4px}
+.wx .mk{text-align:center;font-size:22px;line-height:1.2;padding-block:4px}.wx thead .mk{font-size:13px}
+.sun{color:light-dark(#d97000,#ffb340)}.cloud{color:light-dark(#6b7280,#b4bac4)}.rain{color:light-dark(#1c64c8,#7db4ff)}.snow{color:light-dark(#0e7f9c,#8fe3f7)}
+.wx tr.hrs>td{padding:0;text-align:left;white-space:normal;background:var(--hover)}
+.hrs>td>div{position:sticky;left:0;width:100cqw;padding:10px 12px 14px}
+.hrs .wx{margin:0;background:var(--bg);border-radius:10px;border:1px solid var(--line)}.hrs thead th{border:0}
+.hrs tr.ob{background:var(--bg)}.hrs tr.fc>*{color:var(--ink2)}
+.kd{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 8px;border:1.5px solid var(--faint)}.ob .kd{background:var(--accent);border-color:var(--accent);color:#1d1420}
+@media(max-width:800px){.hrs>td>div{padding:10px 4px 14px}.hrs .wx th,.hrs .wx td{padding-inline:3px;font-size:14px}.hrs .wx thead th{white-space:normal;font-size:11px}.hrs .wx td.mk{font-size:20px}.hrs .kd{padding:1px 5px}}
 #paneK h3{font-size:18px;margin:20px 0 8px}
 .mon{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}.mon select{width:auto}
 .kinds button{background:none;color:inherit;border:1.5px solid var(--faint);font-weight:400}
@@ -750,16 +761,124 @@ function loadModel() {
   }
   return model;
 }
+// 1時間ごとの気象モデルの値。地区ごとの {'2026-12-28T09:00': {code, temp, ...}}
+let hourly = null, hourlyAt = 0;
+function loadHourly() {
+  if (!hourly || Date.now() - hourlyAt > 36e5) {
+    hourlyAt = Date.now();
+    const keys = {code: 'weather_code', temp: 'temperature_2m', hum: 'relative_humidity_2m', rain: 'precipitation', wind: 'wind_speed_10m', uv: 'uv_index', day: 'is_day'};
+    const q = new URLSearchParams({latitude: PLACES.map(p => p.at[0]), longitude: PLACES.map(p => p.at[1]), hourly: Object.values(keys), wind_speed_unit: 'ms', timezone: 'Asia/Tokyo', past_days: OBS_DAYS, forecast_days: 9});
+    hourly = fetch('https://api.open-meteo.com/v1/forecast?' + q).then(async r => {
+      if (!r.ok) throw new Error(r.status);
+      return (await r.json()).map(p => Object.fromEntries(p.hourly.time.map((t, i) => [t, Object.fromEntries(Object.entries(keys).map(([k, v]) => [k, p.hourly[v][i]]))])));
+    }).catch(e => { hourly = null; throw e; });
+  }
+  return hourly;
+}
+// 観測所の1時間ごとの実測値。気象庁のアメダスは3時間ごとのファイルで、約10日前まで残っている
+const OBS_DAYS = 9, AMEDAS = {M: '67106', S: '67116'};
+const nowHour = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 13) + ':00';
+// 1日は気象庁と同じ1時～24時。24時は翌日の0時
+const hourKey = (date, h) => new Date(Date.parse(date + 'T00:00Z') + h * 36e5).toISOString().slice(0, 16);
+async function loadObsHours(st, date) {
+  const files = [...new Set(Array.from({length: 24}, (_, i) => hourKey(date, i + 1)).filter(t => t <= nowHour()).map(t => t.slice(0, 10).replaceAll('-', '') + '_' + String(Math.floor(+t.slice(11, 13) / 3) * 3).padStart(2, '0')))];
+  const got = await Promise.allSettled(files.map(async f => {
+    const res = await fetch(`https://www.jma.go.jp/bosai/amedas/data/point/${AMEDAS[st]}/${f}.json`);
+    if (!res.ok) throw new Error(res.status);
+    return res.json();
+  }));
+  const out = {}, good = a => a && a[1] === 0 ? a[0] : null; // 2つ目は品質。0だけが正常
+  for (const g of got) for (const [t, v] of Object.entries(g.value ?? {})) if (t.endsWith('0000'))
+    out[`${t.slice(0, 4)}-${t.slice(4, 6)}-${t.slice(6, 8)}T${t.slice(8, 10)}:00`] = {temp: good(v.temp), hum: good(v.humidity), rain: good(v.precipitation1h), wind: good(v.wind)};
+  return out;
+}
+// 天気のマーク。WMOの天気コード 0～2=晴れ、3と霧=曇り、71～77・85・86=雪、そのほか=雨
+const MARKS = {sun: ['☀', '晴れ'], moon: ['☾', '晴れ（夜）'], cloud: ['☁', '曇り'], rain: ['☂', '雨'], snow: ['☃', '雪']};
+const sky = c => c == null ? null : c <= 2 ? 'sun' : c <= 48 ? 'cloud' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : 'rain';
+function markCell(k) {
+  const t = el('td'); t.className = 'mk';
+  if (!k) { t.textContent = '－'; return t; }
+  const [m, name] = MARKS[k], i = el('span', m + '\uFE0E'); // 絵文字ではなく文字の形で出し、色をそろえる
+  i.className = k === 'moon' ? 'sun' : k; i.title = name; i.setAttribute('role', 'img'); i.setAttribute('aria-label', name);
+  t.append(i);
+  return t;
+}
+// 1日のマーク。雨量が1mm以上なら雨か雪、なければ昼間（7～17時）に多いほう
+function dayMark(hours, date, rain) {
+  if (!hours) return null;
+  const at = (a, b) => Array.from({length: b - a + 1}, (_, i) => hours[hourKey(date, a + i)]).filter(x => x?.code != null);
+  if (rain >= 1) {
+    const wet = at(1, 24).filter(x => x.rain > 0), sum = a => a.reduce((s, x) => s + x.rain, 0);
+    return sum(wet.filter(x => sky(x.code) === 'snow')) > sum(wet) / 2 ? 'snow' : 'rain';
+  }
+  const day = at(7, 17);
+  return !day.length ? null : day.filter(x => sky(x.code) === 'sun').length * 2 >= day.length ? 'sun' : 'cloud';
+}
+let openDay = null; // 1時間ごとの表を開いている日付
+async function fillHours(box, date) {
+  const p = PLACES[place], st = STATION[p.st], now = nowHour(), past = hourKey(date, 1) <= now;
+  box.replaceChildren(el('p', '読み込んでいます…'));
+  const [m, o] = await Promise.allSettled([loadHourly(), past ? loadObsHours(p.st, date) : {}]);
+  if (!box.isConnected) return;
+  const mod = m.value?.[place] ?? {}, obs = o.value ?? {}, seen = {};
+  const COL = [['気温（℃）', 'temp', 1], ['湿度（％）', 'hum', 0], ['雨量（mm）', 'rain', 1], ['風速（m/s）', 'wind', 1]];
+  const body = Array.from({length: 24}, (_, i) => {
+    const t = hourKey(date, i + 1), x = obs[t], g = mod[t], v = x ?? g, kind = x ? '実測' : t <= now ? '推定' : '予報';
+    if (!v) return null;
+    seen[kind] = true;
+    let k = sky(g?.code);
+    if (x?.rain > 0 && k !== 'snow') k = x.temp <= 1 ? 'snow' : 'rain'; // 実際に降った時間は、モデルが晴れでも雨（1℃以下なら雪）にする
+    if (k === 'sun' && !g.day) k = 'moon';
+    const tag = el('span', kind); tag.className = 'kd';
+    const cell = (y, d) => el('td', y == null ? '－' : num(y, d));
+    const tr = el('tr', '', Object.assign(el('th', `${i + 1}時`), {scope: 'row'}), el('td', '', tag), markCell(k), ...COL.map(c => cell(v[c[1]], c[2])), cell(g?.uv, 1));
+    tr.className = x ? 'ob' : 'fc';
+    return tr;
+  }).filter(Boolean);
+  if (!body.length) return box.replaceChildren(el('p', '1時間ごとの値を読み込めませんでした。少し待ってから、もう一度日付を押してください。'));
+  const head = ['時刻', '区分', '天気（推定）', ...COL.map(c => c[0]), 'UV（推定）'].map((h, i) => Object.assign(el('th', '', ...h.split(/(?=（)/).flatMap((x, n) => n ? [el('wbr'), x] : [x])), {scope: 'col', className: i === 2 ? 'mk' : ''}));
+  const note = el('p', [seen.実測 && `「実測」は気象庁の${st.name}観測所の値（速報）です。`, seen.推定 && '「推定」は、過ぎた時間で実測値がまだないため、気象モデルの値を出しています。', seen.予報 && `「予報」は${p.name}の位置の気象モデルの値です。`, '天気とUVは観測されていないため、過ぎた時間も推定です。雨量は、その時刻までの1時間の量です。'].filter(Boolean).join(''));
+  note.className = 'note';
+  const wx = el('div', '', el('table', '', el('thead', '', el('tr', '', ...head)), el('tbody', '', ...body))); wx.className = 'wx'; wx.tabIndex = 0;
+  wx.setAttribute('role', 'region'); wx.setAttribute('aria-label', dayName(date) + 'の1時間ごとの表');
+  box.replaceChildren(note, wx);
+}
+function toggleHours(tr, date, open) {
+  const b = tr.querySelector('th button');
+  if (tr.nextSibling?.className === 'hrs') tr.nextSibling.remove();
+  b.setAttribute('aria-expanded', open);
+  if (!open) return;
+  const box = el('div'), td = Object.assign(el('td', '', box), {colSpan: tr.children.length}), row = el('tr', '', td);
+  row.className = 'hrs';
+  tr.after(row);
+  // 表が画面に付いてから読む（付く前だと、閉じられたのと区別できない）
+  queueMicrotask(() => fillHours(box, date));
+}
+function dayButton(date) {
+  const b = el('button', dayName(date)); b.type = 'button';
+  b.onclick = () => {
+    const open = openDay !== date;
+    for (const x of document.querySelectorAll('#paneK th button[aria-expanded=true]')) toggleHours(x.closest('tr'), x.dataset.date, false);
+    openDay = open ? date : null;
+    if (open) toggleHours(b.closest('tr'), date, true);
+  };
+  b.dataset.date = date; b.setAttribute('aria-expanded', false);
+  return b;
+}
 function wxTable(rows, foot) {
+  const marks = rows.some(r => 'mark' in r);
   const cell = (v, c) => { const t = el('td', v == null ? '－' : num(v, c.digits)); if (c.group) t.className = 'g'; if (v == null) t.title = '値なし'; return t; };
   const h1 = el('tr', '', Object.assign(el('th', '日付'), {rowSpan: 2, scope: 'col'})), h2 = el('tr');
+  if (marks) h1.append(Object.assign(el('th', '天気'), {rowSpan: 2, scope: 'col', className: 'mk'}));
   COLS.forEach((c, i) => {
     if (c.group) { let n = 1; while (COLS[i + n] && !COLS[i + n].group) n++; h1.append(Object.assign(el('th', c.group), {colSpan: n, scope: 'colgroup', className: 'g'})); }
     h2.append(Object.assign(el('th', c.label), {scope: 'col', className: c.group ? 'g' : ''}));
   });
-  const line = (head, vals, tag) => { const tr = el('tr', '', Object.assign(el('th', head, ...(tag ? [el('small', tag)] : [])), {scope: 'row'}), ...vals.map((v, i) => cell(v, COLS[i]))); if (tag) tr.className = 'est'; return tr; };
-  const t = el('table', '', el('thead', '', h1, h2), el('tbody', '', ...rows.map(r => line(dayName(r.date), r.vals, r.tag))));
-  if (foot) t.append(el('tfoot', '', line(foot.head, foot.vals)));
+  const line = (head, r) => { const tr = el('tr', '', Object.assign(el('th', '', head, ...(r.tag ? [el('small', r.tag)] : [])), {scope: 'row'}), ...(marks ? [markCell(r.mark)] : []), ...r.vals.map((v, i) => cell(v, COLS[i]))); if (r.tag) tr.className = 'est'; return tr; };
+  const t = el('table', '', el('thead', '', h1, h2), el('tbody', '', ...rows.map(r => line(r.hours ? dayButton(r.date) : dayName(r.date), r))));
+  if (foot) t.append(el('tfoot', '', line(foot.head, foot)));
+  const on = [...t.querySelectorAll('th button')].find(b => b.dataset.date === openDay);
+  if (on) toggleHours(on.closest('tr'), openDay, true);
   return t;
 }
 const dayName = d => `${+d.slice(5, 7)}/${+d.slice(8)}（${'日月火水木金土'[new Date(d + 'T00:00Z').getUTCDay()]}）`;
@@ -779,21 +898,21 @@ async function renderWx() {
   $('kSt').textContent = est ? `${p.name}の位置で気象モデルが計算した推定値です。実測ではありません。約3か月前までしか出せません。`
     : `気象庁の${st.name}観測所の実測値です。${p.name}には観測所がないため、いちばん近い所を使っています。観測所は町の中心から約${p.km}km、標高は${st.alt}m（町の中心は約${p.alt}m）です。UVだけは近くで観測されていないため推定値です。`;
   $('kMsg').textContent = '読み込んでいます…';
-  const [obs, mod] = (await Promise.allSettled([loadYear(y), loadModel()]));
+  const [obs, mod, hrs] = await Promise.allSettled([loadYear(y), loadModel(), loadHourly()]);
   if (my !== turn) return; // 読み込み中に別の地区や月に切り替わった
   const md = mod.value?.[place], days = obs.value ?? {};
-  $('kFcNote').textContent = md ? `${p.name}の位置で気象モデルが計算した値です。実際とは違うことがあります。` : '予報を読み込めませんでした。少し待ってから、もう一度タブを開いてください。';
+  $('kFcNote').textContent = md ? `${p.name}の位置で気象モデルが計算した値です。実際とは違うことがあります。日付を押すと1時間ごとの値が出て、過ぎた時間は観測所の実測値になります。天気のマークは、1日の雨量が1mm以上なら雨か雪、それより少なければ昼間に多いほうの晴れか曇りです。` : '予報を読み込めませんでした。少し待ってから、もう一度タブを開いてください。';
   $('kFc').hidden = !md;
-  if (md) $('kFc').replaceChildren(wxTable(Object.keys(md).filter(d => d >= now).map(d => ({date: d, vals: md[d]}))));
+  if (md) $('kFc').replaceChildren(wxTable(Object.keys(md).filter(d => d >= now).map(d => ({date: d, vals: md[d], hours: true, mark: dayMark(hrs.value?.[place], d, md[d][6])}))));
 
-  const rows = [];
+  const rows = [], oldest = hourKey(now, -24 * OBS_DAYS).slice(0, 10); // 1時間ごとの実測値が残っている日まで開ける
   for (let d = new Date(Date.UTC(y, m - 1, 1)); d.getUTCMonth() === m - 1; d.setUTCDate(d.getUTCDate() + 1)) {
     const date = d.toISOString().slice(0, 10);
     if (date >= now) break;
     const o = days[date], v = o?.[p.st], guess = md?.[date];
     if (est) { if (guess) rows.push({date, vals: guess}); }
-    else if (v) rows.push({date, vals: COLS.map(c => c.i === 9 ? o.U?.[place] ?? guess?.[9] : v[c.i]), real: true});
-    else if (guess) rows.push({date, vals: guess, tag: '推定（実測待ち）'});
+    else if (v) rows.push({date, vals: COLS.map(c => c.i === 9 ? o.U?.[place] ?? guess?.[9] : v[c.i]), real: true, hours: date >= oldest});
+    else if (guess) rows.push({date, vals: guess, tag: '推定（実測待ち）', hours: date >= oldest});
   }
   const base = est ? rows : rows.filter(r => r.real); // 月のまとめに推定の日を混ぜない
   const foot = base.length && {head: `${base.length}日分`, vals: COLS.map((c, i) => { const a = base.map(r => r.vals[i]).filter(v => v != null); return a.length ? c.sum(a) : null; })};
@@ -803,7 +922,7 @@ async function renderWx() {
   $('kMsg').textContent = !est && obs.reason ? '実測値を読み込めませんでした。インターネット接続を確認して、もう一度タブを開いてください。'
     : est && mod.reason ? '推定値を読み込めませんでした。少し待ってから、もう一度タブを開いてください。'
     : !rows.length ? (est ? 'この月の推定値はありません。「観測所の実測値」に切り替えてください。' : 'この月の値はまだありません。')
-    : `${y}年${m}月。いちばん下は月のまとめで、最高・最大は最も高い値、最低は最も低い値、平均は平均、雨量は合計です。${noHum ? `湿度は、${st.name}観測所のデータがある${st.hum}から表示します。` : ''}`;
+    : `${y}年${m}月。いちばん下は月のまとめで、最高・最大は最も高い値、最低は最も低い値、平均は平均、雨量は合計です。${rows.some(r => r.hours) ? '日付に＋がある日は、押すと1時間ごとの値が出ます（約10日前まで）。' : ''}${noHum ? `湿度は、${st.name}観測所のデータがある${st.hum}から表示します。` : ''}`;
 }
 const goMonth = n => { const [y, m] = month.split('-').map(Number); month = new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); renderWx(); };
 $('kPrev').onclick = () => goMonth(-1);
