@@ -82,6 +82,7 @@ a{color:inherit}
 #nList summary b{font-size:17px}#nList small{font-size:14px;color:var(--ink2)}
 #nList ul{list-style:none;margin:0 0 14px 26px;padding:0}
 #nList li{padding:8px 0;border-top:1px dashed var(--line);overflow-wrap:anywhere}
+#nList .only{color:var(--bad);font-weight:700}
 #nList li b,#nList li small{display:block}
 @media(max-width:800px){.nq{grid-template-columns:minmax(0,1fr)}body{grid-template:auto minmax(0,46dvh) minmax(0,1fr)/minmax(0,1fr)}main{grid-row:2}aside{grid-row:3;border-right:0;border-top:1px solid var(--line)}header{padding:8px 12px}h1{font-size:17px}#search button{padding:8px 12px}}
 </style>
@@ -548,15 +549,15 @@ const fold = s => s.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, c => S
 async function loadDrugs() {
   if (drugs) return;
   try {
-    const res = await fetch('nouyaku.json');
+    const res = await fetch('nouyaku.json', {cache: 'no-cache'});
     if (!res.ok) throw new Error(res.status);
     const d = await res.json();
     drugs = d.items;
-    for (const x of drugs) x.key = fold([x.name, x.type, x.no, ...x.uses.flatMap(u => u.pests)].join('\n'));
+    for (const x of drugs) x.key = fold([x.name, x.type, ...x.active.map(a => a[0]), ...x.regs.flatMap(r => [r.no, r.name, r.company]), ...x.uses.flatMap(u => u.pests)].join('\n'));
     const link = el('a', '農林水産省 農薬登録情報提供システム');
     link.href = 'https://pesticide.maff.go.jp/'; link.target = '_blank'; link.rel = 'noopener';
     $('nWarn').textContent = `${d.date.replace(/-0?/g, '/')}時点の登録情報です。その後に変更や失効があるかもしれません。使う前に、必ず製品のラベルを確認してください。`;
-    $('nSrc').replaceChildren('出典：', link, `の検索結果を加工して作成。「ぶどう」のほか、「果樹類」などぶどうを含む作物名の登録も入れています。特定の品種や栽培方法だけに使えるものは「作物」に書いてあります。`);
+    $('nSrc').replaceChildren('出典：', link, `の検索結果を加工して作成。メーカー名だけが違う農薬は、有効成分・含有量・剤型が同じものを1件にまとめています。「ぶどう」のほか、「果樹類」などぶどうを含む作物名の登録も入れています。特定の品種や栽培方法だけに使えるものは「作物」に書いてあります。`);
     renderPests();
     renderDrugs();
   } catch { $('nCount').textContent = '農薬のデータを読み込めませんでした。インターネット接続を確認して、もう一度タブを開いてください。'; }
@@ -580,21 +581,29 @@ function renderDrugs() {
     return b;
   }));
   const list = hit.filter(x => inKind(x, kind) && x.uses.some(u => hasPest(u, pest)));
-  $('nCount').textContent = list.length ? `${kind} ${list.length}件。名前を押すと、使える病害虫と使い方が出ます。` : `この条件に合う${kind}はありません。${!pest && hit.length ? 'ほかの用途には' + hit.length + '件あります。' : ''}`;
+  $('nCount').textContent = list.length ? `${kind} ${list.length}件（登録の数では${list.reduce((s, x) => s + x.regs.length, 0)}件）。名前を押すと、使える病害虫と使い方が出ます。` : `この条件に合う${kind}はありません。${!pest && hit.length ? 'ほかの用途には' + hit.length + '件あります。' : ''}`;
   $('nList').replaceChildren(...list.map(x => {
-    const d = el('details', '', el('summary', '', el('span', '', el('b', x.name), el('small', [x.type, x.kind !== kind && kind !== OTHER && x.kind, '登録番号 ' + x.no].filter(Boolean).join('・')))));
+    const d = el('details', '', el('summary', '', el('span', '', el('b', x.name), el('small', [x.type, x.kind !== kind && kind !== OTHER && x.kind, x.regs.length > 1 ? `${x.regs.length}件の登録をまとめて表示` : x.regs[0].company].filter(Boolean).join('・')))));
     d.ontoggle = () => { if (d.open && d.children.length === 1) d.append(drugUses(x, pest)); };
     return d;
   }));
 }
+const only = t => { const e = el('small', t); e.className = 'only'; return e; };
 function drugUses(x, pest) {
-  const ul = el('ul', '', ...x.uses.filter(u => hasPest(u, pest)).map(u =>
-    el('li', '', el('b', u.pests.join('、') || u.purpose || '（適用病害虫の記載なし）'), el('small', u.how.map(([k, v]) => `${k}：${v}`).join('　')))));
-  const a = el('a', '公式の登録内容を見る');
-  a.href = 'https://pesticide.maff.go.jp/agricultural-chemicals/details/' + x.no; a.target = '_blank'; a.rel = 'noopener';
-  ul.append(el('li', '', a));
+  const li = (title, ...kids) => el('li', '', el('b', title), ...kids);
+  const ul = el('ul', '', ...x.uses.filter(u => hasPest(u, pest)).map(u => li(u.pests.join('、') || u.purpose || '（適用病害虫の記載なし）',
+    ...(u.only ? [only(`${u.only.map(i => regName(x, x.regs[i])).join('、')} だけの登録`)] : []),
+    el('small', u.how.map(([k, v]) => `${k}：${v}`).join('　')))));
+  ul.append(li('有効成分', el('small', x.active.map(([n, c]) => `${n} ${c}`).join('、'))),
+    li('登録', ...x.regs.map(r => {
+      const a = el('a', r.name);
+      a.href = 'https://pesticide.maff.go.jp/agricultural-chemicals/details/' + r.no; a.target = '_blank'; a.rel = 'noopener';
+      return el('small', '', a, `（${r.company}・登録番号 ${r.no}）`);
+    })));
   return ul;
 }
+// 名前まで同じ登録があるときは、登録番号も付けて区別する
+const regName = (x, r) => x.regs.filter(o => o.name === r.name).length > 1 ? `${r.name}（登録番号 ${r.no}）` : r.name;
 $('nq').oninput = renderDrugs;
 $('nPest').onchange = renderDrugs;
 function showTab(t) {
