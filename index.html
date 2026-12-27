@@ -53,6 +53,7 @@ details{border-top:1px solid var(--line);padding-top:8px}
 summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
 summary::before{content:'＋';margin-right:6px}details[open] summary::before{content:'－'}
 a{color:inherit}
+#fresh{position:fixed;left:50%;top:max(8px,env(safe-area-inset-top));transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:#1d1420;color:#fff;border-radius:10px;padding:8px 8px 8px 16px;z-index:9;width:max-content;max-width:calc(100vw - 16px);box-shadow:0 2px 12px #0006}#fresh button{white-space:nowrap}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d1420;color:#fff;border-radius:10px;padding:12px 18px;z-index:9;max-width:calc(100vw - 32px);width:max-content;box-shadow:0 2px 12px #0006}
 .dot{border-radius:50%;background:#2f7de1;border:3px solid #fff;box-shadow:0 0 4px #000}
 .pt,.mid{display:grid;place-items:center}
@@ -231,11 +232,15 @@ a{color:inherit}
   <div class="wx" id="kPast" tabindex="0" role="region" aria-label="過去の気象の表"></div>
   <p class="note" id="kSrc"></p>
 </div></section>
+<div id="fresh" role="status" hidden><span>アプリの新しい版があります。</span><button type="button" id="freshGo">更新する</button></div>
 <div id="toast" role="status" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script>
 {
 const $ = id => document.getElementById(id);
+// 新しい版が出たかを比べるための、読み込んだままの中身。画面を書き換える前に取る（下の「新しい版への切り替え」で使う）
+const pageShape = d => [...d.querySelectorAll('head style, body > header, body > aside, body > main, body > section, body > script:not([src])')].map(e => e.outerHTML).join('\n');
+const loadedShape = pageShape(document);
 const DATA = 'saibai:fields';
 const CENTER_JAPAN = [37.5, 137.8];
 
@@ -1101,7 +1106,55 @@ $('forgot').onclick = async () => {
 $('logout').onclick = () => fb.signOut(fb.auth);
 addEventListener('online', () => { if (getSync() && FIREBASE) startSync().then(flush, () => {}); });
 
+// ---- 新しい版への切り替え ----
+// GitHub Pagesの控えは10分残り、iPhoneはアプリを開き直しても前の画面をそのまま出すことがある。
+// 開いたときと画面に戻ったときに最新のHTMLと比べ、違えば読み直す。入力の途中なら読み直さず、ボタンで知らせる。
+const RELOADED = 'saibai:reloaded'; // {id: 新しい版の印, n: 試した回数}。同じ版で読み直しを繰り返さないため
+const typing = () => !!draft || sending || !!$('pass').value || ['q', 'nq', 'calArea'].some(id => $(id).value) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+let checkedAt = 0, checking = false;
+function switchTo(id) {
+  let done = null;
+  try { done = JSON.parse(sessionStorage.getItem(RELOADED)); } catch {}
+  const n = done?.id === id ? done.n : 0;
+  if (n >= 2) return false;
+  try { sessionStorage.setItem(RELOADED, JSON.stringify({id, n: n + 1})); } catch { return false; }
+  if (n) location.replace(`${location.pathname}?v=${Date.now()}${location.hash}`); // 読み直しても古いままだったとき
+  else location.reload();
+  return true;
+}
+async function checkVersion() {
+  if (checking || Date.now() - checkedAt < 15000) return;
+  checking = true;
+  try {
+    const res = await fetch(location.pathname, {cache: 'reload'});
+    if (!res.ok) return;
+    const html = await res.text(), next = pageShape(new DOMParser().parseFromString(html, 'text/html'));
+    checkedAt = Date.now();
+    if (!html.trimEnd().endsWith('</html>') || !next.includes('id="tabF"') || next === loadedShape) return; // 途中で切れた応答や、別のページは無視する
+    let h = 0;
+    for (let i = 0; i < next.length; i++) h = (h * 31 + next.charCodeAt(i)) | 0;
+    if (!typing()) { switchTo(h); return; }
+    $('fresh').hidden = false;
+    $('freshGo').onclick = () => {
+      if (draft?.dirty && !confirm('保存していない変更があります。破棄して新しい版にしますか？')) return;
+      if (!switchTo(h)) $('fresh').hidden = true;
+    };
+  } catch {} finally { checking = false; } // 圏外などでは今の版のまま使う
+}
+let hiddenAt = 0;
+function comeBack() {
+  checkVersion();
+  if (hiddenAt && Date.now() - hiddenAt > 6e5) { // 10分以上たって戻ったら、気象の値も読み直す
+    years.clear();
+    if (!$('paneK').hidden) renderWx();
+  }
+  hiddenAt = 0;
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) hiddenAt = Date.now(); else comeBack(); });
+addEventListener('pageshow', e => { if (e.persisted) comeBack(); });
+
 // ---- 起動 ----
+if (/^\?v=\d+$/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
 let timer;
 function toast(s) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(timer); timer = setTimeout(() => { $('toast').hidden = true; }, 6000); }
 addEventListener('storage', e => { if (e.key === DATA && !draft) { fields = loadFields(); render(); } if (e.key === SYNC) renderSync(); });
@@ -1111,6 +1164,7 @@ render();
 showTab(location.hash.slice(1));
 navigator.storage?.persist?.();
 renderSync();
+checkVersion();
 if (FIREBASE && getSync()) startSync().catch(() => { syncErr = '共有の保存場所につながりません。変更はこの端末に残り、つながると送ります。'; renderSync(); });
 try { localStorage.removeItem('saibai:gmapKey'); } catch {} // 以前の版で保存したGoogle MapのAPIキーを消す
 }
