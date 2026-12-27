@@ -86,7 +86,8 @@ a{color:inherit}
 .wx tbody th button::before{content:'＋';display:inline-block;width:1.2em}.wx tbody th button[aria-expanded=true]::before{content:'－'}
 .wx tbody th:has(button){padding-block:4px}
 .wx .mk{text-align:center;font-size:22px;line-height:1.2;padding-block:4px}.wx thead .mk{font-size:13px}
-.sun{color:light-dark(#d97000,#ffb340)}.cloud{color:light-dark(#6b7280,#b4bac4)}.rain{color:light-dark(#1c64c8,#7db4ff)}.snow{color:light-dark(#0e7f9c,#8fe3f7)}
+.wx .mk small{display:block;font-size:12px;line-height:1.3;white-space:nowrap}
+#kLegend{border:0;padding:0;margin:0 0 8px}#kLegend ul{list-style:none;display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 8px;padding:0}
 .wx tr.hrs>td{padding:0;text-align:left;white-space:normal;background:var(--hover)}
 .hrs>td>div{position:sticky;left:0;width:100cqw;padding:10px 12px 14px}
 .hrs .wx{margin:0;background:var(--bg);border-radius:10px;border:1px solid var(--line)}.hrs thead th{border:0}
@@ -214,6 +215,10 @@ a{color:inherit}
   <h3>今日から7日先までの予報</h3>
   <p class="note" id="kFcNote" role="status"></p>
   <div class="wx" id="kFc" tabindex="0" role="region" aria-label="予報の表"></div>
+  <details id="kLegend"><summary>天気マークの見方</summary>
+    <ul><li>☀️ 晴れ</li><li>🌙 晴れ（夜）</li><li>☁️ 曇り</li><li>☂️ 雨</li><li>☔ 豪雨</li><li>⛈️ 雷雨</li><li>☃️ 雪</li><li>⛅ 曇りのち晴れ</li><li>🌤️ 晴れのち曇り</li><li>🌧️ 曇りのち雨、雨のち曇り</li><li>🌦️ 晴れのち雨、雨のち晴れ</li><li>🌨️ 雪に変わる、または雪がやむ</li></ul>
+    <p class="note">予報の値から、このアプリが決めています。「のち」は1～12時と13～24時の変わり方です。それぞれ雨量が1mm以上なら雨か雪、それより少なければ昼間に多いほうの晴れか曇りとします。豪雨は、1時間に20mm以上か1日に100mm以上の雨です。注意報や警報ではないので、大雨のときは気象庁の発表も確認してください。</p>
+  </details>
   <h3>過去の気象</h3>
   <div class="kinds" id="kKinds" role="group" aria-label="値の種類"></div>
   <p class="note" id="kSt"></p>
@@ -792,27 +797,36 @@ async function loadObsHours(st, date) {
     out[`${t.slice(0, 4)}-${t.slice(4, 6)}-${t.slice(6, 8)}T${t.slice(8, 10)}:00`] = {temp: good(v.temp), hum: good(v.humidity), rain: good(v.precipitation1h), wind: good(v.wind)};
   return out;
 }
-// 天気のマーク。WMOの天気コード 0～2=晴れ、3と霧=曇り、71～77・85・86=雪、そのほか=雨
-const MARKS = {sun: ['☀', '晴れ'], moon: ['☾', '晴れ（夜）'], cloud: ['☁', '曇り'], rain: ['☂', '雨'], snow: ['☃', '雪']};
-const sky = c => c == null ? null : c <= 2 ? 'sun' : c <= 48 ? 'cloud' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : 'rain';
-function markCell(k) {
+// 天気のマーク。WMOの天気コード 0～2=晴れ、3と霧=曇り、71～77・85・86=雪、95～99=雷雨、そのほか=雨
+const MARKS = {sun: ['☀️', '晴れ'], moon: ['🌙', '晴れ（夜）'], cloud: ['☁️', '曇り'], rain: ['☂️', '雨'], snow: ['☃️', '雪'], heavy: ['☔', '豪雨'], thunder: ['⛈️', '雷雨']};
+const TURNS = {'cloud sun': '⛅', 'sun cloud': '🌤️', 'cloud rain': '🌧️', 'rain cloud': '🌧️', 'sun rain': '🌦️', 'rain sun': '🌦️'}; // 雪が入る変化は🌨️
+const HEAVY_HOUR = 20, HEAVY_DAY = 100; // 豪雨とみなす雨量（mm）。「豪雨」に数値の決まりはないので、このアプリでの目安
+const sky = c => c == null ? null : c <= 2 ? 'sun' : c <= 48 ? 'cloud' : (c >= 71 && c <= 77) || c === 85 || c === 86 ? 'snow' : c >= 95 ? 'thunder' : 'rain';
+function markCell(m, caption) {
   const t = el('td'); t.className = 'mk';
-  if (!k) { t.textContent = '－'; return t; }
-  const [m, name] = MARKS[k], i = el('span', m + '\uFE0E'); // 絵文字ではなく文字の形で出し、色をそろえる
-  i.className = k === 'moon' ? 'sun' : k; i.title = name; i.setAttribute('role', 'img'); i.setAttribute('aria-label', name);
-  t.append(i);
+  if (!m) { t.textContent = '－'; return t; }
+  const i = el('span', m[0]);
+  if (caption) { i.setAttribute('aria-hidden', true); t.append(i, el('small', m[1])); }
+  else { i.title = m[1]; i.setAttribute('role', 'img'); i.setAttribute('aria-label', m[1]); t.append(i); }
   return t;
 }
-// 1日のマーク。雨量が1mm以上なら雨か雪、なければ昼間（7～17時）に多いほう
-function dayMark(hours, date, rain) {
+// 1日のマーク [絵, 名前]。1～12時と13～24時に分け、それぞれ雨量1mm以上なら雨か雪、なければ昼間に多いほうの晴れか曇りとする
+function dayMark(hours, date) {
   if (!hours) return null;
   const at = (a, b) => Array.from({length: b - a + 1}, (_, i) => hours[hourKey(date, a + i)]).filter(x => x?.code != null);
-  if (rain >= 1) {
-    const wet = at(1, 24).filter(x => x.rain > 0), sum = a => a.reduce((s, x) => s + x.rain, 0);
-    return sum(wet.filter(x => sky(x.code) === 'snow')) > sum(wet) / 2 ? 'snow' : 'rain';
-  }
-  const day = at(7, 17);
-  return !day.length ? null : day.filter(x => sky(x.code) === 'sun').length * 2 >= day.length ? 'sun' : 'cloud';
+  const sum = a => a.reduce((s, x) => s + x.rain, 0), all = at(1, 24), total = sum(all), halves = [at(1, 12), at(13, 24)], wet = halves.map(sum);
+  if (all.length < 24) return null;
+  const isSnow = a => sum(a.filter(x => sky(x.code) === 'snow')) > sum(a) / 2;
+  if (!isSnow(all) && (total >= HEAVY_DAY || all.some(x => x.rain >= HEAVY_HOUR))) return MARKS.heavy;
+  const [a, b] = halves.map((h, i) => {
+    // 前半と後半に分かれて1mmに届かないときは、多いほうを雨とする
+    if (wet[i] >= 1 || (total >= 1 && Math.max(...wet) < 1 && wet[i] === Math.max(...wet))) return isSnow(h) ? 'snow' : 'rain';
+    const day = i ? at(13, 17) : at(7, 12);
+    return day.filter(x => sky(x.code) === 'sun').length * 2 >= day.length ? 'sun' : 'cloud';
+  });
+  const name = a === b ? MARKS[a][1] : `${MARKS[a][1]}のち${MARKS[b][1]}`;
+  if (all.some(x => x.rain > 0 && sky(x.code) === 'thunder')) return [MARKS.thunder[0], name + '・雷'];
+  return a === b ? MARKS[a] : [TURNS[`${a} ${b}`] ?? '🌨️', name];
 }
 let openDay = null; // 1時間ごとの表を開いている日付
 async function fillHours(box, date) {
@@ -827,11 +841,12 @@ async function fillHours(box, date) {
     if (!v) return null;
     seen[kind] = true;
     let k = sky(g?.code);
-    if (x?.rain > 0 && k !== 'snow') k = x.temp <= 1 ? 'snow' : 'rain'; // 実際に降った時間は、モデルが晴れでも雨（1℃以下なら雪）にする
+    if (x?.rain > 0 && k !== 'snow') k = x.temp <= 1 ? 'snow' : k === 'thunder' ? k : 'rain'; // 実際に降った時間は、モデルが晴れでも雨（1℃以下なら雪）にする
+    if (k !== 'snow' && v.rain >= HEAVY_HOUR) k = 'heavy';
     if (k === 'sun' && !g.day) k = 'moon';
     const tag = el('span', kind); tag.className = 'kd';
     const cell = (y, d) => el('td', y == null ? '－' : num(y, d));
-    const tr = el('tr', '', Object.assign(el('th', `${i + 1}時`), {scope: 'row'}), el('td', '', tag), markCell(k), ...COL.map(c => cell(v[c[1]], c[2])), cell(g?.uv, 1));
+    const tr = el('tr', '', Object.assign(el('th', `${i + 1}時`), {scope: 'row'}), el('td', '', tag), markCell(MARKS[k]), ...COL.map(c => cell(v[c[1]], c[2])), cell(g?.uv, 1));
     tr.className = x ? 'ob' : 'fc';
     return tr;
   }).filter(Boolean);
@@ -874,7 +889,7 @@ function wxTable(rows, foot) {
     if (c.group) { let n = 1; while (COLS[i + n] && !COLS[i + n].group) n++; h1.append(Object.assign(el('th', c.group), {colSpan: n, scope: 'colgroup', className: 'g'})); }
     h2.append(Object.assign(el('th', c.label), {scope: 'col', className: c.group ? 'g' : ''}));
   });
-  const line = (head, r) => { const tr = el('tr', '', Object.assign(el('th', '', head, ...(r.tag ? [el('small', r.tag)] : [])), {scope: 'row'}), ...(marks ? [markCell(r.mark)] : []), ...r.vals.map((v, i) => cell(v, COLS[i]))); if (r.tag) tr.className = 'est'; return tr; };
+  const line = (head, r) => { const tr = el('tr', '', Object.assign(el('th', '', head, ...(r.tag ? [el('small', r.tag)] : [])), {scope: 'row'}), ...(marks ? [markCell(r.mark, true)] : []), ...r.vals.map((v, i) => cell(v, COLS[i]))); if (r.tag) tr.className = 'est'; return tr; };
   const t = el('table', '', el('thead', '', h1, h2), el('tbody', '', ...rows.map(r => line(r.hours ? dayButton(r.date) : dayName(r.date), r))));
   if (foot) t.append(el('tfoot', '', line(foot.head, foot)));
   const on = [...t.querySelectorAll('th button')].find(b => b.dataset.date === openDay);
@@ -901,9 +916,9 @@ async function renderWx() {
   const [obs, mod, hrs] = await Promise.allSettled([loadYear(y), loadModel(), loadHourly()]);
   if (my !== turn) return; // 読み込み中に別の地区や月に切り替わった
   const md = mod.value?.[place], days = obs.value ?? {};
-  $('kFcNote').textContent = md ? `${p.name}の位置で気象モデルが計算した値です。実際とは違うことがあります。日付を押すと1時間ごとの値が出て、過ぎた時間は観測所の実測値になります。天気のマークは、1日の雨量が1mm以上なら雨か雪、それより少なければ昼間に多いほうの晴れか曇りです。` : '予報を読み込めませんでした。少し待ってから、もう一度タブを開いてください。';
+  $('kFcNote').textContent = md ? `${p.name}の位置で気象モデルが計算した値です。実際とは違うことがあります。日付を押すと1時間ごとの値が出て、過ぎた時間は観測所の実測値になります。` : '予報を読み込めませんでした。少し待ってから、もう一度タブを開いてください。';
   $('kFc').hidden = !md;
-  if (md) $('kFc').replaceChildren(wxTable(Object.keys(md).filter(d => d >= now).map(d => ({date: d, vals: md[d], hours: true, mark: dayMark(hrs.value?.[place], d, md[d][6])}))));
+  if (md) $('kFc').replaceChildren(wxTable(Object.keys(md).filter(d => d >= now).map(d => ({date: d, vals: md[d], hours: true, mark: dayMark(hrs.value?.[place], d)}))));
 
   const rows = [], oldest = hourKey(now, -24 * OBS_DAYS).slice(0, 10); // 1時間ごとの実測値が残っている日まで開ける
   for (let d = new Date(Date.UTC(y, m - 1, 1)); d.getUTCMonth() === m - 1; d.setUTCDate(d.getUTCDate() + 1)) {
