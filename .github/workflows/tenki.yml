@@ -1,0 +1,30 @@
+# 気象データ tenki/ を毎日更新する。無料（公開リポジトリのGitHub Actionsは料金がかからない）
+name: 気象データの更新
+on:
+  schedule: # 日本時間 6:20 と 13:20。気象庁の公開が遅れた日は2回目で入る
+    - cron: '20 21 * * *'
+    - cron: '20 4 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+concurrency: tenki
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/build_tenki.py
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add tenki
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m '気象データを更新'
+          git pull --rebase
+          git push
+          # このトークンでのpushではPagesが作り直されないので、公開の更新を頼む
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"

@@ -68,10 +68,22 @@ a{color:inherit}
 .tabs{display:flex;gap:4px}
 .tabs button{background:none;color:inherit;border-radius:0;border-bottom:3px solid transparent;padding:8px 12px}
 .tabs button[aria-selected=true]{border-color:var(--accent)}
-#paneN{grid-column:1/-1;grid-row:2/-1;overflow-y:auto;padding:16px}
-#paneN>div{max-width:1180px;margin:0 auto}
+#paneN,#paneK{grid-column:1/-1;grid-row:2/-1;overflow-y:auto;padding:16px}
+#paneN>div,#paneK>div{max-width:1180px;margin:0 auto}
 .nq{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:0 12px}
 .kinds{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.wx{overflow-x:auto;margin:0 0 12px;border-bottom:1px solid var(--line)}
+.wx table{border-collapse:separate;border-spacing:0;width:100%;font-variant-numeric:tabular-nums}
+.wx th,.wx td{padding:7px 10px;text-align:right;white-space:nowrap;border-top:1px solid var(--line)}
+.wx thead th{font-size:13px;font-weight:700;color:var(--ink2);line-height:1.3;border:0}
+.wx thead tr:first-child th{text-align:center}
+.wx .g{border-left:1px solid var(--line)}
+.wx tbody th,.wx tfoot th,.wx thead tr:first-child th:first-child{position:sticky;left:0;background:var(--bg);text-align:left;font-weight:700}
+.wx tfoot td,.wx tfoot th{font-weight:700;border-top:2px solid var(--faint)}
+.wx tbody tr:hover>*{background:var(--hover)}
+.wx .est{color:var(--ink2)}.wx .est small{display:block;font-size:12px;font-weight:400}
+#paneK h3{font-size:18px;margin:20px 0 8px}
+.mon{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 12px}.mon select{width:auto}
 .kinds button{background:none;color:inherit;border:1.5px solid var(--faint);font-weight:400}
 .kinds button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#1d1420;font-weight:700}
 #nList{border-bottom:1px solid var(--line);margin:0 0 16px}
@@ -101,6 +113,7 @@ a{color:inherit}
   <div class="tabs" role="tablist" aria-label="機能">
     <button type="button" role="tab" id="tabF" aria-controls="side map">圃場登録</button>
     <button type="button" role="tab" id="tabN" aria-controls="paneN">農薬検索</button>
+    <button type="button" role="tab" id="tabK" aria-controls="paneK">気象情報</button>
   </div>
   <form id="search">
     <input id="q" aria-label="場所を探す" placeholder="住所・地名、緯度経度、Google MapのURL" autocomplete="off">
@@ -168,6 +181,24 @@ a{color:inherit}
   <p class="note" id="nCount" role="status">読み込んでいます…</p>
   <div id="nList"></div>
   <p class="note" id="nSrc"></p>
+</div></section>
+<section id="paneK" role="tabpanel" aria-labelledby="tabK" hidden><div>
+  <div class="head"><h2>気象情報</h2></div>
+  <div class="kinds" id="kPlaces" role="group" aria-label="地区"></div>
+  <h3>今日から7日先までの予報</h3>
+  <p class="note" id="kFcNote" role="status"></p>
+  <div class="wx" id="kFc" tabindex="0" role="region" aria-label="予報の表"></div>
+  <h3>過去の気象</h3>
+  <div class="kinds" id="kKinds" role="group" aria-label="値の種類"></div>
+  <p class="note" id="kSt"></p>
+  <div class="mon">
+    <button type="button" class="ghost" id="kPrev">前の月</button>
+    <select id="kYear" aria-label="年"></select><select id="kMonth" aria-label="月"></select>
+    <button type="button" class="ghost" id="kNext">次の月</button>
+  </div>
+  <p class="note" id="kMsg" role="status"></p>
+  <div class="wx" id="kPast" tabindex="0" role="region" aria-label="過去の気象の表"></div>
+  <p class="note" id="kSrc"></p>
 </div></section>
 <div id="toast" role="status" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
@@ -661,16 +692,126 @@ function drugUses(x, pest) {
 const regName = (x, r) => x.regs.filter(o => o.name === r.name).length > 1 ? `${r.name}（登録番号 ${r.no}）` : r.name;
 $('nq').oninput = renderDrugs;
 $('nPest').onchange = renderDrugs;
+// ---- 気象情報 ----
+// 実測は tenki/<年>.json（tools/build_tenki.py が毎日更新）。予報と地区ごとの推定は、開いたときにOpen-Meteoから読む。
+// 観測所: 気象庁の三次(M)と庄原(S)。kmは地区の代表点（地理院の地名検索の位置）からの直線距離、altは代表点のおよその標高
+const PLACES = [
+  {name: '大田幸町', city: '三次市', at: [34.7465, 132.9296], alt: 205, st: 'M', km: 10},
+  {name: '四拾貫町', city: '三次市', at: [34.8037, 132.9019], alt: 183, st: 'M', km: 5},
+  {name: '高茂町', city: '庄原市', at: [34.8537, 132.9313], alt: 336, st: 'S', km: 8.5}];
+const STATION = {M: {name: '三次', alt: 159, hum: '2023年5月25日'}, S: {name: '庄原', alt: 283, hum: '2023年5月26日'}};
+const FIRST_YEAR = 2017;
+// 表の列。iは実測の並び（[平均気温,最高,最低, 最高湿度,平均,最低, 最大風速,平均, 雨量]、UVは別）、omはOpen-Meteoの項目、sumは月のまとめ方
+const mean = a => a.reduce((x, y) => x + y, 0) / a.length, most = a => Math.max(...a), least = a => Math.min(...a);
+const COLS = [
+  ['気温（℃）', '最高', 1, 1, 'temperature_2m_max', most], ['', '平均', 0, 1, 'temperature_2m_mean', mean], ['', '最低', 2, 1, 'temperature_2m_min', least],
+  ['湿度（％）', '最高', 3, 0, 'relative_humidity_2m_max', most], ['', '平均', 4, 0, 'relative_humidity_2m_mean', mean], ['', '最低', 5, 0, 'relative_humidity_2m_min', least],
+  ['雨量（mm）', '1日', 8, 1, 'precipitation_sum', a => a.reduce((x, y) => x + y, 0)],
+  ['風速（m/s）', '最大', 6, 1, 'wind_speed_10m_max', most], ['', '平均', 7, 1, 'wind_speed_10m_mean', mean],
+  ['UV（推定）', '最大', 9, 1, 'uv_index_max', most]].map(([group, label, i, digits, om, sum]) => ({group, label, i, digits, om, sum}));
+const today = () => new Date(Date.now() + 9 * 36e5).toISOString().slice(0, 10);
+const years = new Map(); // 年 -> 読み込み中または済みのデータ
+let place = 0, est = false, month = today().slice(0, 7), model = null, modelAt = 0, turn = 0;
+function loadYear(y) {
+  if (!years.has(y)) years.set(y, fetch(`tenki/${y}.json`, {cache: 'no-cache'}).then(r => {
+    if (r.status === 404) return {}; // 年が明けて、まだ1日分もないとき
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  }).catch(e => { years.delete(y); throw e; }));
+  return years.get(y);
+}
+// 地区ごとの {日付: [COLSの順の値]}。過去92日と今日から7日先まで
+function loadModel() {
+  if (!model || Date.now() - modelAt > 36e5) {
+    modelAt = Date.now();
+    const q = new URLSearchParams({latitude: PLACES.map(p => p.at[0]), longitude: PLACES.map(p => p.at[1]), daily: COLS.map(c => c.om), wind_speed_unit: 'ms', timezone: 'Asia/Tokyo', past_days: 92, forecast_days: 8});
+    model = fetch('https://api.open-meteo.com/v1/forecast?' + q).then(async r => {
+      if (!r.ok) throw new Error(r.status);
+      return (await r.json()).map(p => Object.fromEntries(p.daily.time.map((d, i) => [d, COLS.map(c => p.daily[c.om][i])])));
+    }).catch(e => { model = null; throw e; });
+  }
+  return model;
+}
+function wxTable(rows, foot) {
+  const cell = (v, c) => { const t = el('td', v == null ? '－' : num(v, c.digits)); if (c.group) t.className = 'g'; if (v == null) t.title = '値なし'; return t; };
+  const h1 = el('tr', '', Object.assign(el('th', '日付'), {rowSpan: 2, scope: 'col'})), h2 = el('tr');
+  COLS.forEach((c, i) => {
+    if (c.group) { let n = 1; while (COLS[i + n] && !COLS[i + n].group) n++; h1.append(Object.assign(el('th', c.group), {colSpan: n, scope: 'colgroup', className: 'g'})); }
+    h2.append(Object.assign(el('th', c.label), {scope: 'col', className: c.group ? 'g' : ''}));
+  });
+  const line = (head, vals, tag) => { const tr = el('tr', '', Object.assign(el('th', head, ...(tag ? [el('small', tag)] : [])), {scope: 'row'}), ...vals.map((v, i) => cell(v, COLS[i]))); if (tag) tr.className = 'est'; return tr; };
+  const t = el('table', '', el('thead', '', h1, h2), el('tbody', '', ...rows.map(r => line(dayName(r.date), r.vals, r.tag))));
+  if (foot) t.append(el('tfoot', '', line(foot.head, foot.vals)));
+  return t;
+}
+const dayName = d => `${+d.slice(5, 7)}/${+d.slice(8)}（${'日月火水木金土'[new Date(d + 'T00:00Z').getUTCDay()]}）`;
+const pickButtons = (box, list, on, act) => box.replaceChildren(...list.map((name, i) => {
+  const b = el('button', name); b.type = 'button'; b.setAttribute('aria-pressed', i === on);
+  b.onclick = () => { act(i); renderWx(); box.children[i].focus(); };
+  return b;
+}));
+async function renderWx() {
+  const my = ++turn, p = PLACES[place], st = STATION[p.st], now = today(), [y, m] = month.split('-').map(Number), last = now.slice(0, 7);
+  pickButtons($('kPlaces'), PLACES.map(x => `${x.city} ${x.name}`), place, i => { place = i; });
+  pickButtons($('kKinds'), ['観測所の実測値', '地区の推定値'], +est, i => { est = !!i; });
+  $('kYear').replaceChildren(...Array.from({length: +now.slice(0, 4) - FIRST_YEAR + 1}, (_, i) => new Option(`${FIRST_YEAR + i}年`, FIRST_YEAR + i)));
+  $('kMonth').replaceChildren(...Array.from({length: 12}, (_, i) => Object.assign(new Option(`${i + 1}月`, i + 1), {disabled: `${y}-${String(i + 1).padStart(2, '0')}` > last})));
+  $('kYear').value = y; $('kMonth').value = m;
+  $('kPrev').disabled = month <= FIRST_YEAR + '-01'; $('kNext').disabled = month >= last;
+  $('kSt').textContent = est ? `${p.name}の位置で気象モデルが計算した推定値です。実測ではありません。約3か月前までしか出せません。`
+    : `気象庁の${st.name}観測所の実測値です。${p.name}には観測所がないため、いちばん近い所を使っています。観測所は町の中心から約${p.km}km、標高は${st.alt}m（町の中心は約${p.alt}m）です。UVだけは近くで観測されていないため推定値です。`;
+  $('kMsg').textContent = '読み込んでいます…';
+  const [obs, mod] = (await Promise.allSettled([loadYear(y), loadModel()]));
+  if (my !== turn) return; // 読み込み中に別の地区や月に切り替わった
+  const md = mod.value?.[place], days = obs.value ?? {};
+  $('kFcNote').textContent = md ? `${p.name}の位置で気象モデルが計算した値です。実際とは違うことがあります。` : '予報を読み込めませんでした。少し待ってから、もう一度タブを開いてください。';
+  $('kFc').hidden = !md;
+  if (md) $('kFc').replaceChildren(wxTable(Object.keys(md).filter(d => d >= now).map(d => ({date: d, vals: md[d]}))));
+
+  const rows = [];
+  for (let d = new Date(Date.UTC(y, m - 1, 1)); d.getUTCMonth() === m - 1; d.setUTCDate(d.getUTCDate() + 1)) {
+    const date = d.toISOString().slice(0, 10);
+    if (date >= now) break;
+    const o = days[date], v = o?.[p.st], guess = md?.[date];
+    if (est) { if (guess) rows.push({date, vals: guess}); }
+    else if (v) rows.push({date, vals: COLS.map(c => c.i === 9 ? o.U?.[place] ?? guess?.[9] : v[c.i]), real: true});
+    else if (guess) rows.push({date, vals: guess, tag: '推定（実測待ち）'});
+  }
+  const base = est ? rows : rows.filter(r => r.real); // 月のまとめに推定の日を混ぜない
+  const foot = base.length && {head: `${base.length}日分`, vals: COLS.map((c, i) => { const a = base.map(r => r.vals[i]).filter(v => v != null); return a.length ? c.sum(a) : null; })};
+  $('kPast').hidden = !rows.length;
+  $('kPast').replaceChildren(wxTable(rows.reverse(), foot));
+  const noHum = !est && base.length && base.some(r => r.vals[4] == null) && month < '2023-06';
+  $('kMsg').textContent = !est && obs.reason ? '実測値を読み込めませんでした。インターネット接続を確認して、もう一度タブを開いてください。'
+    : est && mod.reason ? '推定値を読み込めませんでした。少し待ってから、もう一度タブを開いてください。'
+    : !rows.length ? (est ? 'この月の推定値はありません。「観測所の実測値」に切り替えてください。' : 'この月の値はまだありません。')
+    : `${y}年${m}月。いちばん下は月のまとめで、最高・最大は最も高い値、最低は最も低い値、平均は平均、雨量は合計です。${noHum ? `湿度は、${st.name}観測所のデータがある${st.hum}から表示します。` : ''}`;
+}
+const goMonth = n => { const [y, m] = month.split('-').map(Number); month = new Date(Date.UTC(y, m - 1 + n, 1)).toISOString().slice(0, 7); renderWx(); };
+$('kPrev').onclick = () => goMonth(-1);
+$('kNext').onclick = () => goMonth(1);
+$('kYear').onchange = $('kMonth').onchange = () => {
+  month = `${$('kYear').value}-${$('kMonth').value.padStart(2, '0')}`;
+  if (month > today().slice(0, 7)) month = today().slice(0, 7);
+  renderWx();
+};
+{
+  const link = (t, href) => Object.assign(el('a', t), {href, target: '_blank', rel: 'noopener'});
+  $('kSrc').append('出典：実測値は', link('気象庁「過去の気象データ・ダウンロード」', 'https://www.data.jma.go.jp/risk/obsdl/index.php'), 'を加工して作成（最高湿度は毎正時の値の最大）。UVは、衛星観測をもとにした', link('NASA POWER', 'https://power.larc.nasa.gov/'), 'の推定値で、まだ出ていない直近の約3か月は', link('Open-Meteo', 'https://open-meteo.com/'), 'の気象モデルの値です。予報と地区の推定値もOpen-Meteo（CC BY 4.0）によります。「－」は観測がないか、欠測の日です。');
+}
+
+const TABS = {hojo: 'tabF', nouyaku: 'tabN', kisho: 'tabK'};
 function showTab(t) {
-  const n = t === 'nouyaku';
-  $('tabF').setAttribute('aria-selected', !n); $('tabN').setAttribute('aria-selected', n);
-  $('side').hidden = $('mapPane').hidden = $('search').hidden = n; $('paneN').hidden = !n;
-  if (n) loadDrugs();
+  if (!Object.hasOwn(TABS, t)) t = 'hojo';
+  for (const k in TABS) $(TABS[k]).setAttribute('aria-selected', k === t);
+  $('side').hidden = $('mapPane').hidden = $('search').hidden = t !== 'hojo';
+  $('paneN').hidden = t !== 'nouyaku'; $('paneK').hidden = t !== 'kisho';
+  if (t === 'nouyaku') loadDrugs();
+  else if (t === 'kisho') renderWx();
   else if (map) { map.invalidateSize(); if (!placed) { placed = true; fit(fields); } }
 }
 let placed = false; // 地図を圃場に合わせたか。隠れている間は合わせられない
-$('tabF').onclick = () => { history.replaceState(null, '', location.pathname); showTab('hojo'); };
-$('tabN').onclick = () => { history.replaceState(null, '', '#nouyaku'); showTab('nouyaku'); };
+for (const k in TABS) $(TABS[k]).onclick = () => { history.replaceState(null, '', k === 'hojo' ? location.pathname : '#' + k); showTab(k); };
 
 // ---- 起動 ----
 let timer;
