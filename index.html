@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>栽培管理アプリ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;700;900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#140d18);--band:light-dark(#3b1f4a,#2a1535);--bandInk:#f6eefa;
+--ink:light-dark(#1d1420,#f1e9f4);--ink2:light-dark(#4a3f4d,#cdbfd2);
+--line:light-dark(#e4dbe8,#3a2d42);--faint:light-dark(#b3a6ba,#5b4c65);--paper:light-dark(#ffffff,#1c1322);
+--hover:light-dark(#f6f0f9,#241830);--accent:#f08c00;--bad:light-dark(#b3261e,#ff8a7e)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;height:100dvh;display:grid;grid-template:auto minmax(0,1fr)/380px minmax(0,1fr);background:var(--bg);color:var(--ink);font:16px/1.6 'Zen Kaku Gothic New',system-ui,sans-serif}
+header{grid-column:1/-1;background:var(--band);color:var(--bandInk);display:flex;gap:10px 20px;align-items:center;flex-wrap:wrap;padding:10px 16px}
+h1{font-size:20px;line-height:1.2;margin:0;font-weight:900}
+#search{display:flex;gap:8px;flex:1 1 300px;max-width:620px}
+#search input{flex:1}
+aside{overflow-y:auto;border-right:1px solid var(--line);padding:16px}
+main{position:relative}
+#map{position:absolute;inset:0;background:light-dark(#e9e4d8,#201a24)}
+h2{font-size:22px;line-height:1.2;margin:0}
+p{margin:0 0 10px}
+.note{font-size:14px;color:var(--ink2)}
+.bad{color:var(--bad);font-weight:700}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border-radius:10px;border:0;cursor:pointer;background:var(--accent);color:#1d1420;font-weight:700}
+button.ghost{background:transparent;color:inherit;border:1.5px solid currentColor}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input,textarea{font:inherit;font-size:16px;min-height:44px;width:100%;padding:8px 10px;border-radius:10px;border:1.5px solid var(--faint);background:var(--paper);color:var(--ink)}
+label{display:grid;gap:4px;font-size:14px;color:var(--ink2);margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}
+#total{font-size:14px;color:var(--ink2);white-space:nowrap}
+#add{width:100%;font-size:17px;min-height:52px}
+#list{list-style:none;margin:14px 0;padding:0;border-top:1px solid var(--line)}
+#list li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-bottom:1px solid var(--line)}
+#list li.on{background:var(--hover)}
+#list button{background:none;color:inherit;border-radius:0}
+#list .go{text-align:left;font-weight:400;padding:10px 6px;display:grid;overflow-wrap:anywhere}
+#list .go:hover{background:var(--hover)}
+#list .go b{font-size:17px}#list .go span{font-size:14px;color:var(--ink2)}
+#list .ed{text-decoration:underline;text-underline-offset:3px}
+#area{font-size:34px;line-height:1.1;font-weight:900;font-variant-numeric:tabular-nums}
+#guide{background:var(--hover);border-radius:10px;padding:10px 12px}
+details{border-top:1px solid var(--line);padding-top:8px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:700}
+summary::before{content:'＋';margin-right:6px}details[open] summary::before{content:'－'}
+#setup{position:absolute;inset:0;overflow:auto;background:var(--bg);padding:32px 24px;z-index:2}
+#setup>div{max-width:620px;margin:auto}
+#setup h2{margin-bottom:12px}#setup ol{padding-left:1.4em}#setup li{margin-bottom:8px}
+a{color:inherit}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#1d1420;color:#fff;border-radius:10px;padding:12px 18px;z-index:9;max-width:calc(100vw - 32px);width:max-content;box-shadow:0 2px 12px #0006}
+.dot{position:absolute;width:18px;height:18px;margin:-9px;border-radius:50%;background:#2f7de1;border:3px solid #fff;box-shadow:0 0 4px #000;pointer-events:none}
+.tag{position:absolute;transform:translate(-50%,-50%);color:#fff;font:700 14px/1.25 'Zen Kaku Gothic New',system-ui,sans-serif;text-align:center;white-space:nowrap;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 4px #000;pointer-events:none}
+@media(max-width:800px){body{grid-template:auto minmax(0,46dvh) minmax(0,1fr)/minmax(0,1fr)}main{grid-row:2}aside{grid-row:3;border-right:0;border-top:1px solid var(--line)}header{padding:8px 12px}h1{font-size:17px}#search button{padding:8px 12px}
+body.nomap{height:auto;grid-template:auto auto auto/minmax(0,1fr)}body.nomap #setup{position:static}body.nomap #map{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>栽培管理アプリ</h1>
+  <form id="search">
+    <input id="q" aria-label="場所を探す" placeholder="住所・地名、緯度経度、Google MapのURL" autocomplete="off">
+    <button>探す</button>
+    <button type="button" class="ghost" id="here">現在地</button>
+  </form>
+</header>
+<aside>
+  <section id="listView">
+    <div class="head"><h2>圃場</h2><span id="total"></span></div>
+    <button id="add">地図から圃場を登録</button>
+    <ul id="list"></ul>
+    <p id="empty" class="note">まだ圃場がありません。上の検索で場所を開き、「地図から圃場を登録」を押して、圃場の角を順にタップしてください。</p>
+    <details>
+      <summary>取り込み・バックアップ・設定</summary>
+      <p class="note">圃場はこのブラウザの中だけに保存されます。別の端末に移すときや、消えたときに備えて、バックアップを保存してください。</p>
+      <div class="row"><button class="ghost" id="backup">バックアップを保存</button><button class="ghost" id="pick">ファイルを取り込む</button></div>
+      <p class="note">取り込めるのは、このアプリのバックアップ（.json）と、GoogleマイマップやGoogle Earthで描いた区画（.kml）です。</p>
+      <div class="row"><button class="ghost" id="keyBtn">Google MapのAPIキーを変更</button></div>
+      <input type="file" id="file" accept=".json,.kml,.kmz" hidden>
+    </details>
+  </section>
+  <form id="editView" hidden>
+    <h2 id="editTitle"></h2>
+    <p id="guide" class="note" style="margin-top:12px"></p>
+    <div id="area"></div>
+    <p class="note" id="areaSub"></p>
+    <div class="row">
+      <button type="button" class="ghost" id="undo">1つ戻す</button>
+      <button type="button" class="ghost" id="delPt">選んだ角を削除</button>
+    </div>
+    <label>圃場名（必須）<input id="fName" maxlength="60" required autocomplete="off"></label>
+    <label>品種<input id="fVariety" maxlength="120" placeholder="例：シャルドネ、メルロー" autocomplete="off"></label>
+    <div class="pair">
+      <label>植付年<input id="fYear" type="number" inputmode="numeric" min="1900" max="2100" placeholder="例：2020"></label>
+      <label>仕立て<input id="fTraining" maxlength="40" list="trainings" placeholder="例：垣根" autocomplete="off"></label>
+    </div>
+    <datalist id="trainings"><option>垣根<option>棚<option>棒仕立て</datalist>
+    <label>メモ<textarea id="fMemo" rows="3" maxlength="2000"></textarea></label>
+    <p id="editErr" class="bad" role="alert"></p>
+    <div class="row"><button>保存</button><button type="button" class="ghost" id="cancel">やめる</button><button type="button" class="ghost bad" id="del">この圃場を削除</button></div>
+  </form>
+</aside>
+<main>
+  <div id="map"></div>
+  <div id="setup" hidden><div>
+    <h2>Google Mapを使う準備</h2>
+    <p id="setupErr" class="bad" role="alert"></p>
+    <p>地図を表示するには、Google Maps PlatformのAPIキーが必要です。最初の1回だけ設定します。</p>
+    <ol>
+      <li><a href="https://console.cloud.google.com/google/maps-apis/start" target="_blank" rel="noopener">Google Cloudの画面</a>を開き、案内に沿ってプロジェクトと支払い方法を登録します。</li>
+      <li>「Maps JavaScript API」と「Geocoding API」を有効にします。Geocoding APIは住所の検索に使います。</li>
+      <li>「認証情報」でAPIキーを作り、下に貼り付けます。</li>
+      <li>キーの「APIの制限」で、上の2つのAPIだけを許可します。<span id="origin"></span></li>
+    </ol>
+    <form id="keyForm"><label>APIキー<input id="key" autocomplete="off" spellcheck="false" required></label>
+    <div class="row"><button>地図を表示</button><button type="button" class="ghost" id="keyClose" hidden>閉じる</button></div></form>
+    <p class="note">キーはこのブラウザにだけ保存され、Google以外には送られません。</p>
+  </div></div>
+</main>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+const $ = id => document.getElementById(id);
+const DATA = 'saibai:fields', KEY = 'saibai:gmapKey';
+const CENTER_JAPAN = {lat: 37.5, lng: 137.8};
+
+// ---- 保存 ----
+let fields = [];
+const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
+const write = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
+const validPath = p => Array.isArray(p) && p.length >= 3 && p.every(c => Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1]) && Math.abs(c[0]) <= 90 && Math.abs(c[1]) <= 180);
+const text = (v, n) => v == null ? '' : String(v).slice(0, n);
+function cleanField(f) {
+  if (!f || !validPath(f.path)) return null;
+  const year = Number(f.year);
+  return {
+    id: text(f.id, 60) || newId(), name: text(f.name, 60) || '名称未設定',
+    path: f.path.map(c => [c[0], c[1]]), area: areaOf(f.path),
+    variety: text(f.variety, 120), year: year >= 1900 && year <= 2100 ? year : null,
+    training: text(f.training, 40), memo: text(f.memo, 2000),
+    createdAt: text(f.createdAt, 40) || new Date().toISOString(), updatedAt: text(f.updatedAt, 40) || new Date().toISOString()
+  };
+}
+function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function loadFields() {
+  const raw = read(DATA);
+  if (!raw) return [];
+  try { return JSON.parse(raw).fields.map(cleanField).filter(Boolean); }
+  catch { write(DATA + ':broken', raw); toast('保存データを読めませんでした。元のデータは別に残してあります。'); return []; }
+}
+function commit(next) {
+  if (!write(DATA, JSON.stringify({version: 1, fields: next}))) { toast('保存できませんでした。ブラウザの保存容量や、プライベートブラウズになっていないかを確認してください。'); return false; }
+  fields = next;
+  render();
+  return true;
+}
+
+// ---- 図形の計算 ----
+// WGS84楕円体上の1度あたりの長さで平面に直す。圃場の大きさなら誤差は無視できる。
+function toMeters(path) {
+  const lat0 = path.reduce((s, p) => s + p[0], 0) / path.length, r = lat0 * Math.PI / 180;
+  const my = 111132.954 - 559.822 * Math.cos(2 * r) + 1.175 * Math.cos(4 * r);
+  const mx = 111412.84 * Math.cos(r) - 93.5 * Math.cos(3 * r) + 0.118 * Math.cos(5 * r);
+  return path.map(p => [(p[1] - path[0][1]) * mx, (p[0] - path[0][0]) * my]);
+}
+function areaOf(path) {
+  if (path.length < 3) return 0;
+  const m = toMeters(path);
+  let s = 0;
+  m.forEach((a, i) => { const b = m[(i + 1) % m.length]; s += a[0] * b[1] - b[0] * a[1]; });
+  return Math.abs(s) / 2;
+}
+function perimeterOf(path) {
+  const m = toMeters(path);
+  return m.reduce((s, a, i) => { const b = m[(i + 1) % m.length]; return s + Math.hypot(a[0] - b[0], a[1] - b[1]); }, 0);
+}
+function crosses(path) {
+  const m = toMeters(path), n = m.length;
+  const side = (a, b, c) => Math.sign((b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]));
+  for (let i = 0; i < n; i++) for (let j = i + 2; j < n; j++) {
+    if (i === 0 && j === n - 1) continue;
+    const a = m[i], b = m[i + 1], c = m[j], d = m[(j + 1) % n];
+    if (side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0) return true;
+  }
+  return false;
+}
+const num = (v, d = 0) => v.toLocaleString('ja-JP', {minimumFractionDigits: d, maximumFractionDigits: d});
+const inA = m2 => num(m2 / 100, 1) + ' a';
+function center(path) {
+  const lat = path.map(p => p[0]), lng = path.map(p => p[1]);
+  return {lat: (Math.min(...lat) + Math.max(...lat)) / 2, lng: (Math.min(...lng) + Math.max(...lng)) / 2};
+}
+
+// ---- 一覧 ----
+let selected = null;
+function render() {
+  $('total').textContent = fields.length ? `${fields.length}か所・合計 ${inA(fields.reduce((s, f) => s + f.area, 0))}` : '';
+  $('empty').hidden = fields.length > 0;
+  $('list').replaceChildren(...fields.map(f => {
+    const li = document.createElement('li'), go = document.createElement('button'), ed = document.createElement('button');
+    const b = document.createElement('b'), s = document.createElement('span');
+    b.textContent = f.name;
+    s.textContent = [inA(f.area), f.variety, f.year && f.year + '年植付', f.training].filter(Boolean).join('・');
+    go.className = 'go'; go.append(b, s); go.onclick = () => select(f.id, true);
+    ed.className = 'ed'; ed.textContent = '編集'; ed.setAttribute('aria-label', f.name + 'を編集'); ed.onclick = () => openEditor(f);
+    li.classList.toggle('on', f.id === selected);
+    li.append(go, ed);
+    return li;
+  }));
+  $('add').disabled = !map;
+  drawFields();
+}
+function select(id, move) {
+  selected = id;
+  render();
+  const f = fields.find(x => x.id === id);
+  if (move && f) fit([f]);
+}
+
+// ---- 地図 ----
+let map = null, geocoder = null, Tag = null, Dot = null, shapes = [], spot = null;
+const LL = p => ({lat: p[0], lng: p[1]});
+function drawFields() {
+  if (!map) return;
+  shapes.forEach(s => s.setMap(null));
+  shapes = [];
+  for (const f of fields) {
+    if (draft && draft.id === f.id) continue;
+    const on = f.id === selected;
+    const poly = new google.maps.Polygon({map, paths: f.path.map(LL), clickable: !draft, strokeColor: on ? '#ffffff' : '#f08c00', strokeWeight: on ? 4 : 2.5, fillColor: '#f08c00', fillOpacity: on ? .35 : .22});
+    poly.addListener('click', () => select(f.id, false));
+    shapes.push(poly, new Tag(center(f.path), f.name, inA(f.area)));
+  }
+}
+function fit(list) {
+  if (!map || !list.length) return;
+  const b = new google.maps.LatLngBounds();
+  list.forEach(f => f.path.forEach(p => b.extend(LL(p))));
+  map.fitBounds(b, 60);
+}
+function showSetup(message = '') {
+  $('setupErr').textContent = message;
+  $('key').value = read(KEY) || '';
+  $('keyClose').hidden = !map || !!message;
+  $('setup').hidden = false;
+  document.body.classList.add('nomap');
+}
+function hideSetup() { $('setup').hidden = true; document.body.classList.remove('nomap'); }
+window.gm_authFailure = () => showSetup('Googleがこのキーを受け付けませんでした。キーの文字、Maps JavaScript APIが有効か、支払い方法の登録、許可したアドレスを確認してください。');
+window.onMapsReady = () => {
+  Tag = class extends google.maps.OverlayView {
+    constructor(at, name, sub) { super(); this.at = at; this.name = name; this.sub = sub; this.setMap(map); }
+    onAdd() {
+      this.el = document.createElement('div'); this.el.className = 'tag';
+      const a = document.createElement('div'), b = document.createElement('div');
+      a.textContent = this.name; b.textContent = this.sub; this.el.append(a, b);
+      this.getPanes().markerLayer.append(this.el);
+    }
+    draw() {
+      const p = this.getProjection().fromLatLngToDivPixel(new google.maps.LatLng(this.at));
+      this.el.style.left = p.x + 'px'; this.el.style.top = p.y + 'px';
+      this.el.hidden = map.getZoom() < 14;
+    }
+    onRemove() { this.el.remove(); }
+  };
+  Dot = class extends google.maps.OverlayView {
+    constructor(at) { super(); this.at = at; this.setMap(map); }
+    onAdd() { this.el = document.createElement('div'); this.el.className = 'dot'; this.getPanes().markerLayer.append(this.el); }
+    draw() { const p = this.getProjection().fromLatLngToDivPixel(new google.maps.LatLng(this.at)); this.el.style.left = p.x + 'px'; this.el.style.top = p.y + 'px'; }
+    onRemove() { this.el.remove(); }
+  };
+  map = new google.maps.Map($('map'), {
+    center: CENTER_JAPAN, zoom: 5, mapTypeId: 'hybrid', tilt: 0, rotateControl: false, gestureHandling: 'greedy',
+    clickableIcons: false, streetViewControl: false, fullscreenControl: false, zoomControl: true, mapTypeControl: true,
+    mapTypeControlOptions: {mapTypeIds: ['hybrid', 'satellite', 'roadmap']}
+  });
+  geocoder = new google.maps.Geocoder();
+  map.addListener('click', e => addPoint(e.latLng));
+  hideSetup();
+  render();
+  fit(fields);
+};
+function loadMaps(key) {
+  const s = document.createElement('script');
+  s.src = 'https://maps.googleapis.com/maps/api/js?' + new URLSearchParams({key, v: 'quarterly', language: 'ja', region: 'JP', loading: 'async', callback: 'onMapsReady'});
+  s.onerror = () => showSetup('Google Mapを読み込めませんでした。インターネット接続を確認して、もう一度「地図を表示」を押してください。');
+  document.head.append(s);
+}
+
+// ---- 場所を探す ----
+function parsePlace(q) {
+  let s = q;
+  try { s = decodeURIComponent(q); } catch {}
+  const n = '(-?\\d{1,3}(?:\\.\\d+)?)';
+  const m = s.match(new RegExp(`!3d${n}!4d${n}`)) || s.match(new RegExp(`[?&](?:q|query|ll|destination)=(?:loc:)?${n},[\\s+]*${n}`)) || s.match(new RegExp(`@${n},${n}`)) || s.match(new RegExp(`^\\s*[(（]?${n}\\s*[,、，\\s]\\s*${n}[)）]?\\s*$`));
+  if (!m) return null;
+  const p = {lat: +m[1], lng: +m[2]};
+  return Math.abs(p.lat) <= 90 && Math.abs(p.lng) <= 180 ? p : null;
+}
+function showSpot(at, zoom = 18) {
+  spot?.setMap(null);
+  spot = new Dot(at);
+  map.setCenter(at); map.setZoom(zoom);
+}
+$('search').onsubmit = async e => {
+  e.preventDefault();
+  const q = $('q').value.trim();
+  if (!q) return;
+  if (!map) return toast('先にGoogle MapのAPIキーを設定してください。');
+  const at = parsePlace(q);
+  if (at) return showSpot(at);
+  if (/goo\.gl\//.test(q)) return toast('短縮URLは読み取れません。Google Mapで場所を右クリック（スマートフォンは長押し）し、表示された緯度経度を貼り付けてください。');
+  if (/^https?:/.test(q)) return toast('このURLから場所を読み取れませんでした。住所か緯度経度を入れてください。');
+  try {
+    const {results} = await geocoder.geocode({address: q, region: 'JP'});
+    const g = results[0].geometry;
+    showSpot(g.location);
+    if (g.viewport && g.location_type === 'APPROXIMATE') map.fitBounds(g.viewport);
+  } catch (err) {
+    toast(err.code === 'ZERO_RESULTS' ? `「${q}」は見つかりませんでした。` : '住所を検索できませんでした。Google CloudでGeocoding APIが有効か確認してください。');
+  }
+};
+$('here').onclick = () => {
+  if (!map) return toast('先にGoogle MapのAPIキーを設定してください。');
+  if (!navigator.geolocation) return toast('このブラウザでは現在地を使えません。');
+  navigator.geolocation.getCurrentPosition(
+    p => showSpot({lat: p.coords.latitude, lng: p.coords.longitude}),
+    () => toast('現在地を取得できませんでした。ブラウザの位置情報の許可を確認してください。'),
+    {enableHighAccuracy: true, timeout: 15000});
+};
+
+// ---- 登録・編集 ----
+let draft = null; // {id, path, history, poly, vertex, dirty}
+function openEditor(f) {
+  if (draft) return;
+  draft = {id: f ? f.id : null, path: f ? f.path.map(p => [...p]) : [], history: [], poly: null, vertex: null, dirty: false};
+  selected = f ? f.id : null;
+  $('editTitle').textContent = f ? '圃場を編集' : '圃場を登録';
+  $('guide').textContent = !map ? '地図が表示されていないため、形は変更できません。' : f ? '白い丸をドラッグすると角が動きます。辺の途中の薄い丸を引くと角が増えます。' : '地図で圃場の角を、外周に沿って順にタップしてください。3か所以上で面積が出ます。白い丸はドラッグで動かせます。';
+  $('fName').value = f?.name ?? ''; $('fVariety').value = f?.variety ?? ''; $('fYear').value = f?.year ?? '';
+  $('fTraining').value = f?.training ?? ''; $('fMemo').value = f?.memo ?? '';
+  $('editErr').textContent = '';
+  $('del').hidden = !f;
+  $('listView').hidden = true; $('editView').hidden = false;
+  $('editView').parentElement.scrollTop = 0;
+  render();
+  if (map) {
+    map.setOptions({draggableCursor: f ? null : 'crosshair', disableDoubleClickZoom: true});
+    if (f) fit([f]);
+  }
+  redraw();
+}
+function closeEditor() {
+  draft?.poly?.setMap(null);
+  draft = null;
+  map?.setOptions({draggableCursor: null, disableDoubleClickZoom: false});
+  $('listView').hidden = false; $('editView').hidden = true;
+  render();
+}
+function change(path) {
+  draft.history.push(draft.path);
+  draft.path = path; draft.vertex = null; draft.dirty = true;
+}
+function addPoint(latLng) {
+  if (!draft || draft.id) return;
+  change([...draft.path, [latLng.lat(), latLng.lng()]]);
+  redraw();
+}
+function redraw() {
+  if (map) {
+    draft.poly?.setMap(null);
+    draft.poly = null;
+    if (draft.path.length) {
+      const poly = draft.poly = new google.maps.Polygon({map, paths: draft.path.map(LL), editable: true, strokeColor: '#ffffff', strokeWeight: 3, fillColor: '#f08c00', fillOpacity: .35, zIndex: 5});
+      const p = poly.getPath();
+      const sync = () => { change(p.getArray().map(c => [c.lat(), c.lng()])); info(); };
+      p.addListener('set_at', sync); p.addListener('insert_at', sync);
+      poly.addListener('click', e => {
+        if (e.vertex !== undefined) { draft.vertex = e.vertex; info(); }
+        else if (e.edge === undefined) addPoint(e.latLng);
+      });
+    }
+  }
+  info();
+}
+function info() {
+  const {path, vertex} = draft, m2 = areaOf(path);
+  $('area').textContent = path.length < 3 ? '－ a' : inA(m2);
+  $('areaSub').textContent = path.length < 3 ? `角 ${path.length}か所` : `${num(m2)} m²（${num(m2 / 10000, 2)} ha）・外周 ${num(perimeterOf(path))} m・角 ${path.length}か所`;
+  $('undo').disabled = !draft.history.length;
+  $('delPt').disabled = vertex === null || path.length <= (draft.id ? 3 : 1);
+  $('delPt').textContent = vertex === null ? '選んだ角を削除' : `${vertex + 1}番目の角を削除`;
+}
+$('add').onclick = () => openEditor(null);
+$('undo').onclick = () => { draft.path = draft.history.pop(); draft.vertex = null; redraw(); };
+$('delPt').onclick = () => { change(draft.path.filter((_, i) => i !== draft.vertex)); redraw(); };
+$('editView').oninput = () => { draft.dirty = true; };
+$('cancel').onclick = () => { if (!draft.dirty || confirm('保存していない変更があります。破棄しますか？')) closeEditor(); };
+$('del').onclick = () => {
+  const f = fields.find(x => x.id === draft.id);
+  if (!f || !confirm(`「${f.name}」を削除しますか？ 元に戻せません。`)) return;
+  if (commit(fields.filter(x => x.id !== f.id))) { selected = null; closeEditor(); toast(`「${f.name}」を削除しました。`); }
+};
+$('editView').onsubmit = e => {
+  e.preventDefault();
+  const name = $('fName').value.trim();
+  const err = !name ? '圃場名を入れてください。' : draft.path.length < 3 ? '地図で角を3か所以上タップしてください。' : crosses(draft.path) ? '線が交差しています。角を動かすか、1つ戻して直してください。' : fields.some(x => x.id !== draft.id && x.name === name) ? '同じ名前の圃場があります。別の名前にしてください。' : '';
+  $('editErr').textContent = err;
+  if (err) return;
+  const old = fields.find(x => x.id === draft.id), now = new Date().toISOString();
+  const f = cleanField({...old, name, path: draft.path, variety: $('fVariety').value.trim(), year: $('fYear').value || null, training: $('fTraining').value.trim(), memo: $('fMemo').value.trim(), updatedAt: now});
+  if (!commit(old ? fields.map(x => x.id === f.id ? f : x) : [...fields, f])) return;
+  selected = f.id;
+  spot?.setMap(null);
+  closeEditor();
+  toast(`「${f.name}」を保存しました（${inA(f.area)}）。`);
+};
+addEventListener('beforeunload', e => { if (draft?.dirty) e.preventDefault(); });
+
+// ---- 取り込み・バックアップ ----
+$('backup').onclick = () => {
+  const d = new Date(), day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({version: 1, fields}, null, 1)], {type: 'application/json'}));
+  a.download = `hojo-backup-${day}.json`;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+};
+function fromKml(src) {
+  const doc = new DOMParser().parseFromString(src, 'text/xml');
+  if (doc.querySelector('parsererror')) throw new Error('KMLを読めませんでした。');
+  const tags = (el, n) => [...el.getElementsByTagNameNS('*', n)], out = [];
+  for (const pm of tags(doc, 'Placemark')) {
+    const polys = tags(pm, 'Polygon'), name = (tags(pm, 'name')[0]?.textContent || '').trim();
+    polys.forEach((pg, i) => {
+      const ring = tags(tags(pg, 'outerBoundaryIs')[0] || pg, 'coordinates')[0]?.textContent.trim().split(/\s+/).map(c => { const [x, y] = c.split(',').map(Number); return [y, x]; }) || [];
+      const a = ring[0], z = ring[ring.length - 1];
+      if (ring.length > 3 && a[0] === z[0] && a[1] === z[1]) ring.pop();
+      out.push({name: (name || '名称未設定') + (polys.length > 1 ? `-${i + 1}` : ''), path: ring});
+    });
+  }
+  return out;
+}
+$('pick').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  const file = $('file').files[0];
+  $('file').value = '';
+  if (!file) return;
+  if (/\.kmz$/i.test(file.name)) return toast('KMZは取り込めません。Googleマイマップの書き出しで「KMLに書き出す」にチェックを入れて、KMLで保存してください。');
+  try {
+    const src = await file.text(), kml = /\.kml$/i.test(file.name);
+    const raw = kml ? fromKml(src) : JSON.parse(src).fields;
+    if (!Array.isArray(raw)) throw new Error();
+    const got = raw.map(cleanField).filter(Boolean);
+    if (!got.length) return toast('ファイルに区画（多角形）がありませんでした。');
+    const next = [...fields];
+    let added = 0, updated = 0;
+    for (const f of got) {
+      const i = next.findIndex(x => x.id === f.id);
+      if (i >= 0) { if (f.updatedAt > next[i].updatedAt) { next[i] = f; updated++; } continue; }
+      const base = f.name;
+      for (let n = 2; next.some(x => x.name === f.name); n++) f.name = `${base} (${n})`;
+      next.push(f); added++;
+    }
+    if (commit(next)) { fit(got); toast(`${added}か所を追加、${updated}か所を更新しました。`); }
+  } catch { toast('ファイルを読めませんでした。バックアップ（.json）かKML（.kml）を選んでください。'); }
+};
+
+// ---- 設定・起動 ----
+$('keyBtn').onclick = () => showSetup();
+$('keyClose').onclick = hideSetup;
+$('keyForm').onsubmit = e => {
+  e.preventDefault();
+  const k = $('key').value.trim();
+  if (!k) return;
+  if (!write(KEY, k)) return toast('キーを保存できませんでした。プライベートブラウズを解除してください。');
+  location.reload();
+};
+let timer;
+function toast(s) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(timer); timer = setTimeout(() => { $('toast').hidden = true; }, 6000); }
+addEventListener('storage', e => { if (e.key === DATA && !draft) { fields = loadFields(); render(); } });
+$('origin').textContent = location.protocol === 'file:' ? '' : `「アプリケーションの制限」では「ウェブサイト」を選び、${location.origin}/* だけを許可します。`;
+fields = loadFields();
+render();
+navigator.storage?.persist?.();
+const key = read(KEY);
+if (key) loadMaps(key); else showSetup();
+}
+</script>
+</body>
+</html>
