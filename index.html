@@ -38,7 +38,7 @@ label{display:grid;gap:4px;font-size:14px;color:var(--ink2);margin-bottom:12px}
 .head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px}
 #hits{list-style:none;margin:0 0 16px;padding:0;border-bottom:1px solid var(--line)}#hits button{width:100%;text-align:left;background:none;color:inherit;font-weight:400;border-radius:0;border-top:1px solid var(--line)}#hits button:hover{background:var(--hover)}
 #total{font-size:14px;color:var(--ink2);white-space:nowrap}
-#add{width:100%;font-size:17px;min-height:52px}
+#syncLine{margin:8px 0 0}#add{width:100%;font-size:17px;min-height:52px}
 #list{list-style:none;margin:14px 0;padding:0;border-top:1px solid var(--line)}
 #list li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;border-bottom:1px solid var(--line)}
 #list li.on{background:var(--hover)}
@@ -126,6 +126,7 @@ a{color:inherit}
   <section id="listView">
     <div class="head"><h2>圃場</h2><span id="total"></span></div>
     <button id="add">地図から圃場を登録</button>
+    <p id="syncLine" class="note" role="status" hidden></p>
     <ul id="list"></ul>
     <p id="empty" class="note">まだ圃場がありません。上の検索で場所を開き、「地図から圃場を登録」を押して、圃場の角を順にタップしてください。<br><br>前に登録した圃場が出ないときは、消えたのではなく、登録したときのブラウザに残っていることがあります。Safari、Chrome、Dockに追加したアプリは、それぞれ別に保存します。圃場が出るほうで「バックアップを保存」し、ここで「ファイルを取り込む」と移せます。</p>
     <details id="calBox">
@@ -137,6 +138,20 @@ a{color:inherit}
         <p id="calPreview" class="note" role="status"></p>
         <div class="row"><button>この比率ですべて直す</button><button type="button" class="ghost" id="calOff">補正をやめる</button></div>
       </form>
+    </details>
+    <details id="syncBox" hidden>
+      <summary>どの端末でも同じ圃場を出す</summary>
+      <form id="loginForm">
+        <p class="note">ログインすると、この端末の圃場を共有の保存場所に送り、ほかの端末の圃場と合わせます。</p>
+        <label>メールアドレス<input id="mail" type="email" autocomplete="username" required></label>
+        <label>パスワード<input id="pass" type="password" autocomplete="current-password" required></label>
+        <p id="loginErr" class="bad" role="alert"></p>
+        <div class="row"><button>ログイン</button><button type="button" class="ghost" id="forgot">パスワードを忘れた</button></div>
+      </form>
+      <div id="loggedIn" hidden>
+        <p class="note" id="who"></p>
+        <div class="row"><button type="button" class="ghost" id="logout">ログアウト</button></div>
+      </div>
     </details>
     <details>
       <summary>取り込み・バックアップ</summary>
@@ -240,9 +255,11 @@ function loadFields() {
   catch { write(DATA + ':broken', raw); toast('保存データを読めませんでした。元のデータは別に残してあります。'); return []; }
 }
 function commit(next, nextCal = cal) {
+  const was = fields, wasCal = cal;
   if (!write(DATA, JSON.stringify({version: 1, cal: nextCal, fields: next}))) { toast('保存できませんでした。ブラウザの保存容量や、プライベートブラウズになっていないかを確認してください。'); return false; }
   fields = next;
   cal = nextCal;
+  noteChanges(was, wasCal);
   render();
   return true;
 }
@@ -459,6 +476,7 @@ function closeEditor() {
   map?.doubleClickZoom.enable();
   $('listView').hidden = false; $('editView').hidden = true;
   render();
+  if (waiting) applyServer(waiting);
 }
 function change(path) {
   draft.history.push(draft.path);
@@ -517,7 +535,7 @@ $('editView').onsubmit = e => {
   $('editErr').textContent = err;
   if (err) return;
   const old = fields.find(x => x.id === draft.id), now = new Date().toISOString();
-  const f = cleanField({...old, name, path: draft.path, variety: $('fVariety').value.trim(), year: $('fYear').value || null, training: $('fTraining').value.trim(), memo: $('fMemo').value.trim(), updatedAt: now});
+  const f = cleanField({...old, name, path: draft.path, variety: $('fVariety').value.trim(), year: $('fYear').value || null, training: $('fTraining').value.trim(), memo: $('fMemo').value.trim(), updatedAt: old && old.updatedAt >= now ? new Date(Date.parse(old.updatedAt) + 1).toISOString() : now});
   if (!commit(old ? fields.map(x => x.id === f.id ? f : x) : [...fields, f])) return;
   selected = f.id;
   spot?.remove();
@@ -813,15 +831,153 @@ function showTab(t) {
 let placed = false; // 地図を圃場に合わせたか。隠れている間は合わせられない
 for (const k in TABS) $(TABS[k]).onclick = () => { history.replaceState(null, '', k === 'hojo' ? location.pathname : '#' + k); showTab(k); };
 
+// ---- 共有の保存場所（Firebase） ----
+// 端末のlocalStorageを手元の控えとして使い続け、変えた圃場だけを送る。送れていない変更はSYNCに残し、つながったときに送り直す。
+// FIREBASEの値は公開してよい接続先の情報。読み書きの制限はFirestoreのルール（users/{uid}は本人だけ）で行う。
+const FIREBASE = null;
+const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
+const SYNC = 'saibai:sync'; // {uid, email, pending: {圃場id: 印}, cal: 印}
+let fb = null, user = null, stop = null, waiting = null, server = {}, syncErr = '';
+const getSync = () => { try { return JSON.parse(read(SYNC)); } catch { return null; } };
+const setSync = v => write(SYNC, JSON.stringify(v));
+function noteChanges(was, wasCal) {
+  const st = getSync();
+  if (!st) return;
+  const old = new Map(was.map(f => [f.id, JSON.stringify(f)])), now = new Set(fields.map(f => f.id));
+  for (const f of fields) if (old.get(f.id) !== JSON.stringify(f)) st.pending[f.id] = newId();
+  for (const f of was) if (!now.has(f.id)) st.pending[f.id] = newId();
+  if (JSON.stringify(cal) !== JSON.stringify(wasCal)) st.cal = newId();
+  setSync(st);
+  flush();
+}
+async function startSync() {
+  if (fb) return fb;
+  const [a, u, d] = await Promise.all(['app', 'auth', 'firestore'].map(n => import(`${SDK}firebase-${n}.js`)));
+  const app = a.initializeApp(FIREBASE);
+  fb = {...u, ...d, auth: u.getAuth(app), db: d.getFirestore(app)};
+  fb.onAuthStateChanged(fb.auth, onUser);
+  return fb;
+}
+function onUser(u) {
+  stop?.(); stop = null; waiting = null; server = {}; syncErr = '';
+  user = u;
+  if (u) {
+    const st = getSync();
+    if (!st || st.uid !== u.uid) {
+      if (read(DATA)) write(DATA + ':before-sync', read(DATA));
+      setSync({uid: u.uid, email: u.email, pending: Object.fromEntries(fields.map(f => [f.id, newId()])), cal: null, first: true});
+    }
+    const fail = e => { syncErr = e.code === 'permission-denied' ? '共有の保存場所を読めません。Firestoreのルールを確認してください。' : '共有の保存場所につながりません。'; renderSync(); };
+    const opt = {includeMetadataChanges: true}, home = [fb.db, 'users', u.uid];
+    // 手元のキャッシュだけの結果は使わない。空の一覧で圃場を消してしまうのを防ぐため
+    const got = (k, pick) => snap => { if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return; server[k] = pick(snap); if (server.fields && 'cal' in server) applyServer(server); };
+    const a = fb.onSnapshot(fb.collection(...home, 'fields'), opt, got('fields', s => s.docs.map(d => fromDoc(d.id, d.data())).filter(Boolean)), fail);
+    const b = fb.onSnapshot(fb.doc(...home, 'settings', 'area'), opt, got('cal', s => s.exists() ? {value: cleanCal(s.data().cal)} : null), fail);
+    stop = () => { a(); b(); };
+  }
+  renderSync();
+}
+// Firestoreは配列の入れ子を保存できないので、角の座標は1列に並べて持つ
+const toDoc = ({id, path, area, ...f}) => ({...f, points: path.flat()});
+function fromDoc(id, {points = [], ...f}) {
+  const path = [];
+  for (let i = 0; i + 1 < points.length; i += 2) path.push([points[i], points[i + 1]]);
+  return cleanField({...f, id, path});
+}
+function applyServer(s) {
+  if (draft) { waiting = s; return; }
+  waiting = null;
+  const st = getSync();
+  if (!user || !st || st.uid !== user.uid) return;
+  const mine = new Map(fields.map(f => [f.id, f])), next = new Map(s.fields.map(f => [f.id, f]));
+  for (const id in st.pending) {
+    const m = mine.get(id), t = next.get(id);
+    if (!m) next.delete(id);
+    else if (t && t.updatedAt > m.updatedAt) delete st.pending[id];
+    else next.set(id, m);
+  }
+  if (st.first) { st.first = false; if (!s.cal && cal) st.cal = newId(); }
+  const list = [...next.values()].sort((a, b) => a.createdAt < b.createdAt ? -1 : a.createdAt > b.createdAt ? 1 : a.id < b.id ? -1 : 1);
+  const c = st.cal ? cal : s.cal ? s.cal.value : null;
+  if (!write(DATA, JSON.stringify({version: 1, cal: c, fields: list}))) return;
+  setSync(st);
+  const firstLook = !fields.length && list.length;
+  fields = list; cal = c; syncErr = '';
+  if (selected && !next.has(selected)) selected = null;
+  render();
+  if (firstLook) fit(fields);
+  flush();
+}
+let sending = false;
+async function flush() {
+  renderSync();
+  const st = getSync();
+  if (sending || !user || !st || st.uid !== user.uid || st.first) return;
+  const ids = Object.keys(st.pending).slice(0, 400);
+  if (!ids.length && !st.cal) return;
+  sending = true;
+  let sent = false;
+  try {
+    const home = [fb.db, 'users', user.uid], batch = fb.writeBatch(fb.db), mine = new Map(fields.map(f => [f.id, f]));
+    for (const id of ids) {
+      const ref = fb.doc(...home, 'fields', id);
+      if (mine.has(id)) batch.set(ref, toDoc(mine.get(id))); else batch.delete(ref);
+    }
+    if (st.cal) batch.set(fb.doc(...home, 'settings', 'area'), {cal});
+    await batch.commit();
+    const now = getSync();
+    if (now?.uid === st.uid) {
+      for (const id of ids) if (now.pending[id] === st.pending[id]) delete now.pending[id];
+      if (now.cal === st.cal) now.cal = null;
+      setSync(now);
+    }
+    sent = true; syncErr = '';
+  } catch (e) {
+    syncErr = e.code === 'resource-exhausted' ? '今日の無料枠を使い切りました。変更はこの端末に残っていて、枠が戻ると送ります。' : e.code === 'permission-denied' ? '共有の保存場所に書き込めません。Firestoreのルールを確認してください。' : '共有の保存場所に送れませんでした。';
+  } finally { sending = false; }
+  if (sent) flush(); else renderSync();
+}
+function renderSync() {
+  if (!FIREBASE) return;
+  const st = getSync(), n = st ? Object.keys(st.pending).length + (st.cal ? 1 : 0) : 0;
+  $('syncBox').hidden = $('syncLine').hidden = false;
+  $('loginForm').hidden = !!user; $('loggedIn').hidden = !user;
+  $('who').textContent = user ? `${user.email} でログインしています。` : '';
+  $('syncLine').classList.toggle('bad', !!syncErr || (!!st && !user && !!fb));
+  $('syncLine').textContent = syncErr || (user ? st?.first || !server.fields ? '共有の保存場所を確認しています…' : n ? `未送信の変更が${n}件あります。つながると自動で送ります。` : '共有の保存場所と同じ内容です。'
+    : st ? fb ? 'ログアウトしています。変更はこの端末だけに保存されます。' : '共有の保存場所につないでいます…' : '圃場はこの端末だけに保存されています。');
+}
+$('loginForm').onsubmit = async e => {
+  e.preventDefault();
+  $('loginErr').textContent = '';
+  try {
+    await startSync();
+    await fb.signInWithEmailAndPassword(fb.auth, $('mail').value.trim(), $('pass').value);
+    $('pass').value = '';
+  } catch (err) {
+    $('loginErr').textContent = /invalid-credential|wrong-password|user-not-found|invalid-email/.test(err.code) ? 'メールアドレスかパスワードが違います。' : err.code === 'auth/too-many-requests' ? '何度も失敗したため、しばらく待ってから試してください。' : 'ログインできませんでした。インターネット接続を確認してください。';
+  }
+};
+$('forgot').onclick = async () => {
+  const mail = $('mail').value.trim();
+  if (!mail) { $('loginErr').textContent = 'メールアドレスを入れてから押してください。'; return; }
+  try { await startSync(); await fb.sendPasswordResetEmail(fb.auth, mail); $('loginErr').textContent = ''; toast('登録済みのアドレスなら、パスワードを決め直すメールが届きます。'); }
+  catch { $('loginErr').textContent = 'メールを送れませんでした。アドレスと接続を確認してください。'; }
+};
+$('logout').onclick = () => fb.signOut(fb.auth);
+addEventListener('online', () => { if (getSync() && FIREBASE) startSync().then(flush, () => {}); });
+
 // ---- 起動 ----
 let timer;
 function toast(s) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(timer); timer = setTimeout(() => { $('toast').hidden = true; }, 6000); }
-addEventListener('storage', e => { if (e.key === DATA && !draft) { fields = loadFields(); render(); } });
+addEventListener('storage', e => { if (e.key === DATA && !draft) { fields = loadFields(); render(); } if (e.key === SYNC) renderSync(); });
 fields = loadFields();
 startMap();
 render();
 showTab(location.hash.slice(1));
 navigator.storage?.persist?.();
+renderSync();
+if (FIREBASE && getSync()) startSync().catch(() => { syncErr = '共有の保存場所につながりません。変更はこの端末に残り、つながると送ります。'; renderSync(); });
 try { localStorage.removeItem('saibai:gmapKey'); } catch {} // 以前の版で保存したGoogle MapのAPIキーを消す
 }
 </script>
