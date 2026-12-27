@@ -30,8 +30,8 @@ p{margin:0 0 10px}
 button{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border-radius:10px;border:0;cursor:pointer;background:var(--accent);color:#1d1420;font-weight:700}
 button.ghost{background:transparent;color:inherit;border:1.5px solid currentColor}
 button:disabled{opacity:.45;cursor:default}
-button:focus-visible,input:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
-input,textarea{font:inherit;font-size:16px;min-height:44px;width:100%;padding:8px 10px;border-radius:10px;border:1.5px solid var(--faint);background:var(--paper);color:var(--ink)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+input,textarea,select{font:inherit;font-size:16px;min-height:44px;width:100%;padding:8px 10px;border-radius:10px;border:1.5px solid var(--faint);background:var(--paper);color:var(--ink)}
 label{display:grid;gap:4px;font-size:14px;color:var(--ink2);margin-bottom:12px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
@@ -84,6 +84,16 @@ a{color:inherit}
     <button id="add">地図から圃場を登録</button>
     <ul id="list"></ul>
     <p id="empty" class="note">まだ圃場がありません。上の検索で場所を開き、「地図から圃場を登録」を押して、圃場の角を順にタップしてください。</p>
+    <details id="calBox">
+      <summary>面積を実際に合わせる</summary>
+      <p class="note">実際の面積がわかる圃場を1つ選んで入力すると、同じ比率ですべての圃場の面積を直します。</p>
+      <form id="calForm">
+        <label>基準にする圃場<select id="calField" required></select></label>
+        <label>実際の面積（a）<input id="calArea" type="number" inputmode="decimal" min="0.01" step="any" required placeholder="例：8"></label>
+        <p id="calPreview" class="note" role="status"></p>
+        <div class="row"><button>この比率ですべて直す</button><button type="button" class="ghost" id="calOff">補正をやめる</button></div>
+      </form>
+    </details>
     <details>
       <summary>取り込み・バックアップ</summary>
       <p class="note">圃場はこのブラウザの中だけに保存されます。別の端末に移すときや、消えたときに備えて、バックアップを保存してください。</p>
@@ -126,6 +136,7 @@ const CENTER_JAPAN = [37.5, 137.8];
 
 // ---- 保存 ----
 let fields = [];
+let cal = null; // 面積の補正 {ratio, name, area}。圃場のareaは地図上の面積のまま持ち、表示のときに掛ける
 const read = k => { try { return localStorage.getItem(k); } catch { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, v); return true; } catch { return false; } };
 const validPath = p => Array.isArray(p) && p.length >= 3 && p.every(c => Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1]) && Math.abs(c[0]) <= 90 && Math.abs(c[1]) <= 180);
@@ -142,15 +153,22 @@ function cleanField(f) {
   };
 }
 function newId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function cleanCal(c) {
+  const ratio = Number(c?.ratio), area = Number(c?.area);
+  return ratio > 0 && Number.isFinite(ratio) && area > 0 ? {ratio, area, name: text(c.name, 60)} : null;
+}
+const real = m2 => m2 * (cal?.ratio ?? 1);
 function loadFields() {
+  cal = null;
   const raw = read(DATA);
   if (!raw) return [];
-  try { return JSON.parse(raw).fields.map(cleanField).filter(Boolean); }
+  try { const d = JSON.parse(raw), list = d.fields.map(cleanField).filter(Boolean); cal = cleanCal(d.cal); return list; }
   catch { write(DATA + ':broken', raw); toast('保存データを読めませんでした。元のデータは別に残してあります。'); return []; }
 }
-function commit(next) {
-  if (!write(DATA, JSON.stringify({version: 1, fields: next}))) { toast('保存できませんでした。ブラウザの保存容量や、プライベートブラウズになっていないかを確認してください。'); return false; }
+function commit(next, nextCal = cal) {
+  if (!write(DATA, JSON.stringify({version: 1, cal: nextCal, fields: next}))) { toast('保存できませんでした。ブラウザの保存容量や、プライベートブラウズになっていないかを確認してください。'); return false; }
   fields = next;
+  cal = nextCal;
   render();
   return true;
 }
@@ -193,14 +211,15 @@ function center(path) {
 
 // ---- 一覧 ----
 let selected = null;
+const sumArea = () => fields.reduce((s, f) => s + f.area, 0);
 function render() {
-  $('total').textContent = fields.length ? `${fields.length}か所・合計 ${inA(fields.reduce((s, f) => s + f.area, 0))}` : '';
+  $('total').textContent = fields.length ? `${fields.length}か所・合計 ${inA(real(sumArea()))}` : '';
   $('empty').hidden = fields.length > 0;
   $('list').replaceChildren(...fields.map(f => {
     const li = document.createElement('li'), go = document.createElement('button'), ed = document.createElement('button');
     const b = document.createElement('b'), s = document.createElement('span');
     b.textContent = f.name;
-    s.textContent = [inA(f.area), f.variety, f.year && f.year + '年植付', f.training].filter(Boolean).join('・');
+    s.textContent = [inA(real(f.area)), f.variety, f.year && f.year + '年植付', f.training].filter(Boolean).join('・');
     go.className = 'go'; go.append(b, s); go.onclick = () => select(f.id, true);
     ed.className = 'ed'; ed.textContent = '編集'; ed.setAttribute('aria-label', f.name + 'を編集'); ed.onclick = () => openEditor(f);
     li.classList.toggle('on', f.id === selected);
@@ -208,8 +227,36 @@ function render() {
     return li;
   }));
   $('add').disabled = !map;
+  renderCal();
   drawFields();
 }
+function renderCal() {
+  const keep = $('calField').value;
+  $('calBox').hidden = !fields.length;
+  $('calField').replaceChildren(...fields.map(f => new Option(`${f.name}（今の表示 ${inA(real(f.area))}）`, f.id)));
+  if (fields.some(f => f.id === keep)) $('calField').value = keep;
+  $('calOff').hidden = !cal;
+  previewCal();
+}
+function newCal() {
+  const f = fields.find(x => x.id === $('calField').value), a = Number($('calArea').value);
+  return f && f.area > 0 && a > 0 ? {ratio: a * 100 / f.area, name: f.name, area: a} : null;
+}
+function previewCal() {
+  const c = newCal();
+  $('calPreview').textContent = c ? `地図上の面積 × ${num(c.ratio, 3)}。合計は ${inA(real(sumArea()))} から ${inA(sumArea() * c.ratio)} になります。`
+    : cal ? `今は「${cal.name}」＝ ${num(cal.area, 1)} a を基準に、地図上の面積 × ${num(cal.ratio, 3)} で表示しています。` : '';
+}
+$('calForm').oninput = previewCal;
+$('calForm').onsubmit = e => {
+  e.preventDefault();
+  const c = newCal();
+  if (!c) return;
+  if ((c.ratio < .7 || c.ratio > 1.4) && !confirm(`地図上の面積の${num(c.ratio, 2)}倍になります。単位はa（アール）です。この値で直しますか？`)) return;
+  $('calArea').value = '';
+  if (commit(fields, c)) toast(`「${c.name}」を ${num(c.area, 1)} a として、すべての圃場の面積を直しました。`);
+};
+$('calOff').onclick = () => { if (commit(fields, null)) toast('補正をやめ、地図上の面積に戻しました。'); };
 function select(id, move) {
   selected = id;
   render();
@@ -244,7 +291,7 @@ function drawFields() {
     L.polygon(f.path, {interactive: !draft, color: on ? WHITE : ORANGE, weight: on ? 4 : 2.5, fillColor: ORANGE, fillOpacity: on ? .35 : .22})
       .on('click', () => select(f.id, false)).addTo(shapes);
     const box = document.createElement('div'), a = document.createElement('div'), b = document.createElement('div');
-    a.textContent = f.name; b.textContent = inA(f.area); box.append(a, b);
+    a.textContent = f.name; b.textContent = inA(real(f.area)); box.append(a, b);
     L.marker(center(f.path), {interactive: false, keyboard: false, icon: L.divIcon({className: 'tag', iconSize: [0, 0], html: box})}).addTo(shapes);
   }
 }
@@ -372,9 +419,9 @@ function redraw() {
   info();
 }
 function info(path = draft.path) {
-  const {vertex} = draft, m2 = areaOf(path);
+  const {vertex} = draft, m2 = real(areaOf(path));
   $('area').textContent = path.length < 3 ? '－ a' : inA(m2);
-  $('areaSub').textContent = path.length < 3 ? `角 ${path.length}か所` : `${num(m2)} m²（${num(m2 / 10000, 2)} ha）・外周 ${num(perimeterOf(path))} m・角 ${path.length}か所`;
+  $('areaSub').textContent = path.length < 3 ? `角 ${path.length}か所` : `${num(m2)} m²（${num(m2 / 10000, 2)} ha）・外周 ${num(perimeterOf(path))} m・角 ${path.length}か所${cal ? `・補正 ×${num(cal.ratio, 3)}` : ''}`;
   $('undo').disabled = !draft.history.length;
   $('delPt').disabled = vertex === null || path.length <= (draft.id ? 3 : 1);
   $('delPt').textContent = vertex === null ? '選んだ角を削除' : `${vertex + 1}番目の角を削除`;
@@ -401,7 +448,7 @@ $('editView').onsubmit = e => {
   selected = f.id;
   spot?.remove();
   closeEditor();
-  toast(`「${f.name}」を保存しました（${inA(f.area)}）。`);
+  toast(`「${f.name}」を保存しました（${inA(real(f.area))}）。`);
 };
 addEventListener('beforeunload', e => { if (draft?.dirty) e.preventDefault(); });
 
@@ -409,7 +456,7 @@ addEventListener('beforeunload', e => { if (draft?.dirty) e.preventDefault(); })
 $('backup').onclick = () => {
   const d = new Date(), day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({version: 1, fields}, null, 1)], {type: 'application/json'}));
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({version: 1, cal, fields}, null, 1)], {type: 'application/json'}));
   a.download = `hojo-backup-${day}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
@@ -437,7 +484,7 @@ $('file').onchange = async () => {
   if (/\.kmz$/i.test(file.name)) return toast('KMZは取り込めません。Googleマイマップの書き出しで「KMLに書き出す」にチェックを入れて、KMLで保存してください。');
   try {
     const src = await file.text(), kml = /\.kml$/i.test(file.name);
-    const raw = kml ? fromKml(src) : JSON.parse(src).fields;
+    const data = kml ? {fields: fromKml(src)} : JSON.parse(src), raw = data.fields;
     if (!Array.isArray(raw)) throw new Error();
     const got = raw.map(cleanField).filter(Boolean);
     if (!got.length) return toast('ファイルに区画（多角形）がありませんでした。');
@@ -450,7 +497,7 @@ $('file').onchange = async () => {
       for (let n = 2; next.some(x => x.name === f.name); n++) f.name = `${base} (${n})`;
       next.push(f); added++;
     }
-    if (commit(next)) { fit(got); toast(`${added}か所を追加、${updated}か所を更新しました。`); }
+    if (commit(next, cal || cleanCal(data.cal))) { fit(got); toast(`${added}か所を追加、${updated}か所を更新しました。`); }
   } catch { toast('ファイルを読めませんでした。バックアップ（.json）かKML（.kml）を選んでください。'); }
 };
 
