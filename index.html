@@ -292,6 +292,8 @@ $('search').onsubmit = async e => {
     if (!res.ok) throw new Error(res.status);
     const hits = (await res.json()).map(x => ({title: x.properties.title, at: [x.geometry.coordinates[1], x.geometry.coordinates[0]]}));
     if (!hits.length) return toast(`「${q}」は見つかりませんでした。市町村名や大字までで試してください。`);
+    const rank = h => h.title === q ? 0 : h.title.includes(q) ? 1 : 2;
+    hits.sort((x, y) => rank(x) - rank(y));
     showSpot(hits[0].at, 16);
     if (hits.length > 1) { showHits(hits.slice(0, 8)); $('hits').parentElement.scrollTop = 0; }
   } catch { toast('住所を検索できませんでした。少し待ってから試すか、緯度経度で探してください。'); }
