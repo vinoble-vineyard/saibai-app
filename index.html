@@ -65,19 +65,41 @@ a{color:inherit}
 .leaflet-control-layers label{display:block;margin:0;font-size:15px;color:#222}.leaflet-control-layers input{width:auto;min-height:0}
 .tag{color:#fff;font:700 14px/1.25 'Zen Kaku Gothic New',system-ui,sans-serif;text-align:center;white-space:nowrap;text-shadow:0 0 3px #000,0 0 3px #000,0 1px 4px #000;pointer-events:none}
 .tag>div{position:absolute;transform:translate(-50%,-50%)}#map.far .tag{display:none}
-@media(max-width:800px){body{grid-template:auto minmax(0,46dvh) minmax(0,1fr)/minmax(0,1fr)}main{grid-row:2}aside{grid-row:3;border-right:0;border-top:1px solid var(--line)}header{padding:8px 12px}h1{font-size:17px}#search button{padding:8px 12px}}
+.tabs{display:flex;gap:4px}
+.tabs button{background:none;color:inherit;border-radius:0;border-bottom:3px solid transparent;padding:8px 12px}
+.tabs button[aria-selected=true]{border-color:var(--accent)}
+#paneN{grid-column:1/-1;grid-row:2/-1;overflow-y:auto;padding:16px}
+#paneN>div{max-width:920px;margin:0 auto}
+.nq{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:0 12px}
+.kinds{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+.kinds button{background:none;color:inherit;border:1.5px solid var(--faint);font-weight:400}
+.kinds button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#1d1420;font-weight:700}
+#nList{border-bottom:1px solid var(--line);margin:0 0 16px}
+#nList details{padding:0}
+#nList summary{padding:10px 4px;gap:10px;font-weight:400}#nList summary:hover{background:var(--hover)}
+#nList summary::before{margin:0;font-weight:700}
+#nList summary>span{display:grid;overflow-wrap:anywhere}
+#nList summary b{font-size:17px}#nList small{font-size:14px;color:var(--ink2)}
+#nList ul{list-style:none;margin:0 0 14px 26px;padding:0}
+#nList li{padding:8px 0;border-top:1px dashed var(--line);overflow-wrap:anywhere}
+#nList li b,#nList li small{display:block}
+@media(max-width:800px){.nq{grid-template-columns:minmax(0,1fr)}body{grid-template:auto minmax(0,46dvh) minmax(0,1fr)/minmax(0,1fr)}main{grid-row:2}aside{grid-row:3;border-right:0;border-top:1px solid var(--line)}header{padding:8px 12px}h1{font-size:17px}#search button{padding:8px 12px}}
 </style>
 </head>
 <body>
 <header>
   <h1>栽培管理アプリ</h1>
+  <div class="tabs" role="tablist" aria-label="機能">
+    <button type="button" role="tab" id="tabF" aria-controls="side map">圃場登録</button>
+    <button type="button" role="tab" id="tabN" aria-controls="paneN">農薬検索</button>
+  </div>
   <form id="search">
     <input id="q" aria-label="場所を探す" placeholder="住所・地名、緯度経度、Google MapのURL" autocomplete="off">
     <button>探す</button>
     <button type="button" class="ghost" id="here">現在地</button>
   </form>
 </header>
-<aside>
+<aside id="side">
   <ul id="hits" aria-label="検索の候補" hidden></ul>
   <section id="listView">
     <div class="head"><h2>圃場</h2><span id="total"></span></div>
@@ -123,9 +145,21 @@ a{color:inherit}
     <div class="row"><button>保存</button><button type="button" class="ghost" id="cancel">やめる</button><button type="button" class="ghost bad" id="del">この圃場を削除</button></div>
   </form>
 </aside>
-<main>
+<main id="mapPane">
   <div id="map"></div>
 </main>
+<section id="paneN" role="tabpanel" aria-labelledby="tabN" hidden><div>
+  <div class="head"><h2>ブドウに登録のある農薬</h2></div>
+  <div class="nq">
+    <label>農薬名・成分・病害虫<input id="nq" type="search" autocomplete="off" placeholder="例：べと病、マンゼブ、ジマンダイセン"></label>
+    <label>病害虫で絞る<select id="nPest"></select></label>
+  </div>
+  <div class="kinds" id="nKinds" role="group" aria-label="農薬の用途"></div>
+  <p class="note" id="nWarn"></p>
+  <p class="note" id="nCount" role="status">読み込んでいます…</p>
+  <div id="nList"></div>
+  <p class="note" id="nSrc"></p>
+</div></section>
 <div id="toast" role="status" hidden></div>
 <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
 <script>
@@ -501,6 +535,79 @@ $('file').onchange = async () => {
   } catch { toast('ファイルを読めませんでした。バックアップ（.json）かKML（.kml）を選んでください。'); }
 };
 
+// ---- 農薬検索 ----
+// データは nouyaku.json（農林水産省の農薬登録情報から作成）。最初にタブを開いたときに読む。
+// 兼用の農薬（殺虫殺菌剤など）は、当てはまる用途の両方に出す
+const KINDS = {殺菌剤: ['殺菌剤', '殺虫殺菌剤', '殺菌植調剤'], 殺虫剤: ['殺虫剤', '殺虫殺菌剤'], 除草剤: ['除草剤'], 植物成長調整剤: ['植物成長調整剤', '殺菌植調剤']};
+const OTHER = 'その他（展着剤など）', KNOWN = Object.values(KINDS).flat();
+const inKind = (x, k) => k === OTHER ? !KNOWN.includes(x.kind) : KINDS[k].includes(x.kind);
+let drugs = null, kind = '殺菌剤';
+const el = (tag, txt, ...kids) => { const e = document.createElement(tag); if (txt) e.textContent = txt; e.append(...kids); return e; };
+// 全角・半角、ひらがな・カタカナ、大文字・小文字の違いを無視して探す
+const fold = s => s.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96)).replace(/[‐－ー−-]/g, 'ー');
+async function loadDrugs() {
+  if (drugs) return;
+  try {
+    const res = await fetch('nouyaku.json');
+    if (!res.ok) throw new Error(res.status);
+    const d = await res.json();
+    drugs = d.items;
+    for (const x of drugs) x.key = fold([x.name, x.type, x.no, ...x.uses.flatMap(u => u.pests)].join('\n'));
+    const link = el('a', '農林水産省 農薬登録情報提供システム');
+    link.href = 'https://pesticide.maff.go.jp/'; link.target = '_blank'; link.rel = 'noopener';
+    $('nWarn').textContent = `${d.date.replace(/-0?/g, '/')}時点の登録情報です。その後に変更や失効があるかもしれません。使う前に、必ず製品のラベルを確認してください。`;
+    $('nSrc').replaceChildren('出典：', link, `の検索結果を加工して作成。「ぶどう」のほか、「果樹類」などぶどうを含む作物名の登録も入れています。特定の品種や栽培方法だけに使えるものは「作物」に書いてあります。`);
+    renderPests();
+    renderDrugs();
+  } catch { $('nCount').textContent = '農薬のデータを読み込めませんでした。インターネット接続を確認して、もう一度タブを開いてください。'; }
+}
+const hasPest = (u, p) => !p || u.pests.includes(p);
+function renderPests() {
+  const count = new Map(), keep = $('nPest').value;
+  for (const x of drugs) if (inKind(x, kind)) for (const p of new Set(x.uses.flatMap(u => u.pests))) count.set(p, (count.get(p) || 0) + 1);
+  const list = [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ja'));
+  $('nPest').replaceChildren(new Option('すべて', ''), ...list.map(([p, n]) => new Option(`${p}（${n}）`, p)));
+  $('nPest').value = count.has(keep) ? keep : '';
+}
+function renderDrugs() {
+  if (!drugs) return;
+  const words = fold($('nq').value).split(/\s+/).filter(Boolean), pest = $('nPest').value;
+  const hit = drugs.filter(x => words.every(w => x.key.includes(w)));
+  $('nKinds').replaceChildren(...[...Object.keys(KINDS), OTHER].map(k => {
+    const b = el('button', `${k} ${hit.filter(x => inKind(x, k)).length}`);
+    b.type = 'button'; b.setAttribute('aria-pressed', k === kind);
+    b.onclick = () => { kind = k; renderPests(); renderDrugs(); $('nKinds').querySelector('[aria-pressed=true]').focus(); };
+    return b;
+  }));
+  const list = hit.filter(x => inKind(x, kind) && x.uses.some(u => hasPest(u, pest)));
+  $('nCount').textContent = list.length ? `${kind} ${list.length}件。名前を押すと、使える病害虫と使い方が出ます。` : `この条件に合う${kind}はありません。${!pest && hit.length ? 'ほかの用途には' + hit.length + '件あります。' : ''}`;
+  $('nList').replaceChildren(...list.map(x => {
+    const d = el('details', '', el('summary', '', el('span', '', el('b', x.name), el('small', [x.type, x.kind !== kind && kind !== OTHER && x.kind, '登録番号 ' + x.no].filter(Boolean).join('・')))));
+    d.ontoggle = () => { if (d.open && d.children.length === 1) d.append(drugUses(x, pest)); };
+    return d;
+  }));
+}
+function drugUses(x, pest) {
+  const ul = el('ul', '', ...x.uses.filter(u => hasPest(u, pest)).map(u =>
+    el('li', '', el('b', u.pests.join('、') || u.purpose || '（適用病害虫の記載なし）'), el('small', u.how.map(([k, v]) => `${k}：${v}`).join('　')))));
+  const a = el('a', '公式の登録内容を見る');
+  a.href = 'https://pesticide.maff.go.jp/agricultural-chemicals/details/' + x.no; a.target = '_blank'; a.rel = 'noopener';
+  ul.append(el('li', '', a));
+  return ul;
+}
+$('nq').oninput = renderDrugs;
+$('nPest').onchange = renderDrugs;
+function showTab(t) {
+  const n = t === 'nouyaku';
+  $('tabF').setAttribute('aria-selected', !n); $('tabN').setAttribute('aria-selected', n);
+  $('side').hidden = $('mapPane').hidden = $('search').hidden = n; $('paneN').hidden = !n;
+  if (n) loadDrugs();
+  else if (map) { map.invalidateSize(); if (!placed) { placed = true; fit(fields); } }
+}
+let placed = false; // 地図を圃場に合わせたか。隠れている間は合わせられない
+$('tabF').onclick = () => { history.replaceState(null, '', location.pathname); showTab('hojo'); };
+$('tabN').onclick = () => { history.replaceState(null, '', '#nouyaku'); showTab('nouyaku'); };
+
 // ---- 起動 ----
 let timer;
 function toast(s) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(timer); timer = setTimeout(() => { $('toast').hidden = true; }, 6000); }
@@ -508,7 +615,7 @@ addEventListener('storage', e => { if (e.key === DATA && !draft) { fields = load
 fields = loadFields();
 startMap();
 render();
-fit(fields);
+showTab(location.hash.slice(1));
 navigator.storage?.persist?.();
 try { localStorage.removeItem('saibai:gmapKey'); } catch {} // 以前の版で保存したGoogle MapのAPIキーを消す
 }
