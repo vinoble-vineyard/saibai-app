@@ -138,17 +138,22 @@ a{color:inherit}
 #bTable{margin:0 0 16px}#bTable table{width:100%;border-collapse:collapse}
 #bTable th,#bTable td{text-align:left;vertical-align:top;padding:9px 10px;overflow-wrap:anywhere;border-top:1px solid var(--line)}
 #bTable thead th{font-size:13px;color:var(--ink2);border:0;white-space:nowrap}
-#bTable tbody:last-child{border-bottom:1px solid var(--line)}
 #bTable tbody tr+tr td.i{border-top:1px dashed var(--line)}
 #bTable small{display:block;font-size:12px;color:var(--ink2)}
-#bTable .d{white-space:nowrap;font-weight:700}#bTable .d button{display:block;min-height:36px;padding:2px 12px;margin-top:4px;font-size:14px}
+#bTable .rec{border-top:1px solid var(--line)}#bTable .rec:last-child{border-bottom:1px solid var(--line)}
+#bTable .fold{width:100%;display:grid;grid-template-columns:1.2em 100px minmax(0,2fr) minmax(0,3fr) 64px;gap:0 12px;align-items:center;text-align:left;background:none;color:inherit;border-radius:0;padding:6px 4px;font-weight:400;line-height:1.4}
+#bTable .fold:hover{background:var(--hover)}#bTable .fold::before{content:'▶\FE0E';font-size:12px;color:var(--ink2);text-align:center}#bTable .fold[aria-expanded=true]::before{content:'▼\FE0E'}
+#bTable .fold span{overflow-wrap:anywhere}#bTable .fold .g{font-size:14px;color:var(--ink2)}#bTable .fold .c{font-size:14px;text-align:right}
+#bTable .open{padding:0 0 12px 1.6em}#bTable .open>button{min-height:36px;padding:2px 14px;font-size:14px;margin-left:10px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 8px}.bar p{margin:0}.bar button{white-space:nowrap;min-height:36px;padding:2px 14px;font-size:14px}
+#bSum button b{margin-left:6px;font-variant-numeric:tabular-nums}
 #bTable .memo{padding-top:0;border:0;font-size:14px;color:var(--ink2);white-space:pre-line}
 @media(max-width:800px){.tabs{width:100%;gap:2px}.tabs button{flex:1;padding:8px 2px;white-space:nowrap}.drug .in{grid-template-columns:repeat(2,minmax(0,1fr))}
+#bTable .fold{grid-template-columns:1.2em auto minmax(0,1fr) auto;gap:0 8px}#bTable .fold .g{grid-column:2/-1;grid-row:2}#bTable .open{padding-left:8px}#bTable .open>button{margin-left:0}
 #bTable table,#bTable tbody{display:block}#bTable thead{display:none}
-#bTable tbody{border-top:1.5px solid var(--faint);padding:10px 0}#bTable tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
-#bTable td{border:0!important;padding:0}#bTable td::before{content:attr(data-l);display:block;font-size:12px;color:var(--ink2);font-weight:400}
-#bTable .d{display:flex;align-items:center;gap:12px;font-size:17px}#bTable .d::before,#bTable .memo::before{content:none}#bTable .d button{margin:0}
-#bTable .d,#bTable .f,#bTable .n,#bTable .memo{grid-column:1/-1}#bTable .n{font-size:17px;border-top:1px dashed var(--line)!important;margin-top:6px;padding-top:8px}}
+#bTable tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;margin-bottom:8px}
+#bTable td{border:0!important;padding:0}#bTable td::before{content:attr(data-l);display:block;font-size:12px;color:var(--ink2);font-weight:400}#bTable .memo::before{content:none}
+#bTable .n,#bTable .memo{grid-column:1/-1}#bTable .n{font-size:17px;border-top:1px dashed var(--line)!important;padding-top:8px}}
 @media(max-width:1000px){#nList summary{flex-wrap:wrap}#nList summary>span{flex:1 1 calc(100% - 40px)}#nList .sum,#nList .sum.cu{flex:1 1 100%;margin-left:24px;grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:800px){.nq{grid-template-columns:minmax(0,1fr)}body{grid-template:auto minmax(0,46dvh) minmax(0,1fr)/minmax(0,1fr)}main{grid-row:2}aside{grid-row:3;border-right:0;border-top:1px solid var(--line)}header{padding:8px 12px}h1{font-size:17px}#search button{padding:8px 12px}}
 </style>
@@ -278,8 +283,9 @@ a{color:inherit}
     <p id="bErr" class="bad" role="alert"></p>
     <div class="row"><button>保存</button><button type="button" class="ghost" id="bCancel">やめる</button><button type="button" class="ghost bad" id="bDel">この記録を削除</button></div>
   </form>
-  <div class="mon" id="bFilter"><select id="bYear" aria-label="年"></select><select id="bField" aria-label="畑"></select><select id="bKind" aria-label="農薬の種類"></select></div>
-  <p class="note" id="bCount" role="status"></p>
+  <div class="mon" id="bFilter"><select id="bYear" aria-label="年"></select><select id="bKind" aria-label="農薬の種類"></select></div>
+  <div class="kinds" id="bSum" role="group" aria-label="圃場ごとの通算の防除回数"></div>
+  <div class="bar"><p class="note" id="bCount" role="status"></p><button type="button" class="ghost" id="bFold"></button></div>
   <div id="bTable"></div>
   <p class="note">収穫前日数と使用回数は、記録したときの農薬登録の内容です。「今年○回目」は、同じ農薬名をその畑に1～12月に記録した回数です。同じ成分を含むほかの農薬の回数は合計していません。使う前に、必ず製品のラベルを確認してください。</p>
   <p class="note" id="bSync"></p>
@@ -1212,45 +1218,63 @@ function nth(x, i) {
   const same = sprays.filter(y => y.date.slice(0, 4) === x.date.slice(0, 4) && y.items.some(j => j.kind === i.kind && j.name === i.name) && (y.date < x.date || (y.date === x.date && y.createdAt <= x.createdAt)));
   return x.fields.map(f => same.filter(y => y.fields.some(g => g.id === f.id)).length);
 }
+let bField = ''; // 選んでいる圃場のid。空ならすべて
+const opened = new Set(); // 開いている記録のid
 function renderSprays() {
   if ($('paneB').hidden) return;
   renderSync();
-  const thisYear = today().slice(0, 4), keep = [$('bYear').value, $('bField').value, $('bKind').value], first = !$('bYear').options.length;
+  const thisYear = today().slice(0, 4), keep = [$('bYear').value, $('bKind').value], first = !$('bYear').options.length;
   const ys = [...new Set([thisYear, ...sprays.map(x => x.date.slice(0, 4))])].sort().reverse();
   const known = new Map([...fields.map(f => [f.id, f.name]), ...sprays.flatMap(x => x.fields).filter(f => !fields.some(g => g.id === f.id)).map(f => [f.id, f.name])]);
   $('bYear').replaceChildren(new Option('すべての年', ''), ...ys.map(y => new Option(y + '年', y)));
-  $('bField').replaceChildren(new Option('すべての畑', ''), ...[...known].map(([id, n]) => new Option(n, id)));
   $('bKind').replaceChildren(new Option('すべての種類', ''), ...LOG_KINDS.map(k => new Option(k, k)));
-  $('bYear').value = first ? thisYear : ys.includes(keep[0]) ? keep[0] : ''; $('bField').value = known.has(keep[1]) ? keep[1] : ''; $('bKind').value = keep[2];
-  const y = $('bYear').value, f = $('bField').value, k = $('bKind').value;
-  const list = sprays.filter(x => x.date.startsWith(y) && (!f || x.fields.some(g => g.id === f))).map(x => [x, x.items.filter(i => !k || i.kind === k)]).filter(([, items]) => items.length);
-  $('bFilter').hidden = !sprays.length;
-  $('bCount').textContent = list.length ? `${list.length}回の防除` : sprays.length ? 'この条件に合う記録はありません。' : 'まだ記録がありません。「防除を記録」を押して、日付、畑、農薬を入れてください。';
-  if (!list.length) { $('bTable').replaceChildren(); return; }
+  $('bYear').value = first ? thisYear : ys.includes(keep[0]) ? keep[0] : ''; $('bKind').value = keep[1];
+  if (!known.has(bField)) bField = '';
+  const y = $('bYear').value, k = $('bKind').value;
+  const base = sprays.filter(x => x.date.startsWith(y)).map(x => [x, x.items.filter(i => !k || i.kind === k)]).filter(([, items]) => items.length);
+  const of = id => base.filter(([x]) => !id || x.fields.some(g => g.id === id)), list = of(bField);
+  $('bFilter').hidden = $('bSum').hidden = !sprays.length;
+  $('bSum').replaceChildren(...[['', 'すべて'], ...known].map(([id, n]) => {
+    const b = el('button', n, el('b', `${of(id).length}回`));
+    b.type = 'button'; b.setAttribute('aria-pressed', id === bField);
+    b.onclick = () => { bField = id; renderSprays(); $('bSum').querySelector('[aria-pressed=true]').focus(); };
+    return b;
+  }));
+  $('bCount').textContent = list.length ? `${bField ? known.get(bField) + '：' : ''}${y ? y + '年' : '全期間'}の${k ? k + 'の' : ''}防除は通算${list.length}回` : sprays.length ? 'この条件に合う記録はありません。' : 'まだ記録がありません。「防除を記録」を押して、日付、畑、農薬を入れてください。';
+  const every = list.every(([x]) => opened.has(x.id));
+  $('bFold').hidden = !list.length; $('bFold').textContent = every ? 'すべて畳む' : 'すべて開く';
+  $('bFold').onclick = () => { for (const [x] of list) if (every) opened.delete(x.id); else opened.add(x.id); renderSprays(); };
   const cell = (label, v, note, cls = 'i') => { const t = el('td', '', el('span', v || '－'), ...(note ? [el('em', note)] : [])); t.dataset.l = label; t.className = cls; return t; };
-  const heads = ['日付', '畑', '農薬名', '成分', '使用濃度', '収穫前日数', '使用回数'];
-  $('bTable').replaceChildren(el('table', '', el('thead', '', el('tr', '', ...heads.map(h => { const t = el('th', h); t.scope = 'col'; return t; }))),
-    ...list.map(([x, items]) => {
-      const rows = items.map(i => {
-        const n = cell('農薬名', i.name, '', 'i n'), ns = nth(x, i), lo = Math.min(...ns), hi = Math.max(...ns), cap = +(i.times.match(/^(\d+)回/) || [])[1];
-        n.append(el('small', [i.kind, i.pest && `対象：${i.pest}`].filter(Boolean).join('・')));
-        const r = cell('使用濃度', i.rate, rateWarn(i));
-        if (!i.rate && i.reg) r.firstChild.textContent = '未入力';
-        if (i.reg && i.rate !== i.reg) r.append(el('small', `登録 ${i.reg}`));
-        const t = cell('使用回数', i.times, i.timesNote);
-        if (ns.length) t.append(el('small', `今年${lo === hi ? hi : `${lo}～${hi}`}回目`.replace('今年', x.date.startsWith(thisYear) ? '今年' : 'この年')));
-        if (cap && hi > cap && !i.timesNote) t.append(el('em', '登録の回数を超えています'));
-        return el('tr', '', n, cell('成分', i.ing), r, cell('収穫前日数', i.phi, i.phiNote), t);
-      });
-      const d = el('td', slash(x.date)), b = el('button', '編集'), where = cell('畑', x.fields.map(fieldName).join('、'), '', 'f');
-      b.type = 'button'; b.className = 'ghost'; b.setAttribute('aria-label', `${slash(x.date)}の記録を編集`); b.onclick = () => openLog(x);
-      d.className = 'd'; d.append(b); d.rowSpan = where.rowSpan = rows.length + (x.memo ? 1 : 0);
-      rows[0].prepend(d, where);
+  const heads = ['農薬名', '成分', '使用濃度', '収穫前日数', '使用回数'];
+  $('bTable').replaceChildren(...list.map(([x, items], at) => {
+    const rows = items.map(i => {
+      const n = cell('農薬名', i.name, '', 'i n'), ns = nth(x, i), lo = Math.min(...ns), hi = Math.max(...ns), cap = +(i.times.match(/^(\d+)回/) || [])[1];
+      n.append(el('small', [i.kind, i.pest && `対象：${i.pest}`].filter(Boolean).join('・')));
+      const r = cell('使用濃度', i.rate, rateWarn(i)); if (rateWarn(i)) r.querySelector('em').dataset.warn = 1;
+      if (!i.rate && i.reg) r.firstChild.textContent = '未入力';
+      if (i.reg && i.rate !== i.reg) r.append(el('small', `登録 ${i.reg}`));
+      const t = cell('使用回数', i.times, i.timesNote);
+      if (ns.length) t.append(el('small', `今年${lo === hi ? hi : `${lo}～${hi}`}回目`.replace('今年', x.date.startsWith(thisYear) ? '今年' : 'この年')));
+      if (cap && hi > cap && !i.timesNote) { const e = el('em', '登録の回数を超えています'); e.dataset.warn = 1; t.append(e); }
+      return el('tr', '', n, cell('成分', i.ing), r, cell('収穫前日数', i.phi, i.phiNote), t);
+    });
+    const alert = rows.some(t => [...t.querySelectorAll('em')].some(e => e.dataset.warn)), open = opened.has(x.id);
+    const names = el('span', items.map(i => i.name).join('、')), end = el('span', bField ? `${list.length - at}回目` : ''), line = el('button', '', el('b', slash(x.date)), el('span', x.fields.map(fieldName).join('、') || '－'), names, end);
+    if (alert) end.append(el('em', '注意あり'));
+    names.className = 'g'; end.className = 'c'; line.type = 'button'; line.className = 'fold'; line.id = 'rec-' + x.id; line.setAttribute('aria-expanded', open);
+    line.onclick = () => { if (!opened.delete(x.id)) opened.add(x.id); renderSprays(); $('rec-' + x.id)?.focus({preventScroll: true}); };
+    const rec = el('div', '', line);
+    rec.className = 'rec';
+    if (open) {
       if (x.memo) { const m = el('td', x.memo); m.colSpan = 5; m.className = 'memo'; rows.push(el('tr', '', m)); }
-      return el('tbody', '', ...rows);
-    })));
+      const b = el('button', '編集'), body = el('div', '', el('table', '', el('thead', '', el('tr', '', ...heads.map(h => { const t = el('th', h); t.scope = 'col'; return t; }))), el('tbody', '', ...rows)), b);
+      b.type = 'button'; b.className = 'ghost'; b.setAttribute('aria-label', `${slash(x.date)}の記録を編集`); b.onclick = () => openLog(x);
+      body.className = 'open'; rec.append(body);
+    }
+    return rec;
+  }));
 }
-for (const id of ['bYear', 'bField', 'bKind']) $(id).onchange = renderSprays;
+for (const id of ['bYear', 'bKind']) $(id).onchange = renderSprays;
 
 const TABS = {hojo: 'tabF', nouyaku: 'tabN', kisho: 'tabK', boujo: 'tabB'};
 function showTab(t) {
