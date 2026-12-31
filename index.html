@@ -322,14 +322,14 @@ a{color:inherit}
   <p class="note" id="cNote" role="status"></p>
   <div class="need" id="cNeed" hidden><p class="note">防除歴で使っていて、仕入れ値がまだない農薬です。押すと入力できます。</p><div class="kinds"></div></div>
   <div id="cUsed">
-    <h3>畑ごとの原価</h3>
-    <div id="cFields" class="log"></div>
     <h3>防除1回ごとの原価</h3>
     <div id="cTable" class="log"></div>
+    <h3>畑ごとの原価</h3>
+    <div id="cFields" class="log"></div>
   </div>
   <h3>仕入れの記録</h3>
   <div id="cBuys" class="log"></div>
-  <p class="note">使った量は、防除歴の「使用農薬量（L）」を使用濃度の倍率で割って出します。単価は、防除の日までに仕入れた中でいちばん新しいものを使います。複数の畑をまとめた防除は、畑の面積の割合で分けます。</p>
+  <p class="note">使用量は、防除歴の「使用農薬量（L）」を希釈倍率で割って出します。単価は、購入金額を購入した量で割ります。使用コストは、使用量×単価です。単価には、防除の日までに仕入れた中でいちばん新しいものを使います。複数の畑をまとめた防除は、畑の面積の割合で分けます。</p>
   <p class="note" id="cSync"></p>
 </div></section>
 <div id="fresh" role="status" hidden><span>アプリの新しい版があります。</span><button type="button" id="freshGo">更新する</button></div>
@@ -1363,7 +1363,8 @@ for (const id of ['bYear', 'bKind']) $(id).onchange = renderSprays;
 // ---- 農薬原価 ----
 const yen = n => Math.round(n).toLocaleString('ja-JP') + '円';
 const numText = (n, d = 1) => n.toLocaleString('ja-JP', {maximumFractionDigits: d});
-const amountText = (n, u) => n >= 1000 ? numText(n / 1000, 2) + (u === 'g' ? 'kg' : 'L') : numText(n) + u;
+// 購入金額 ÷ 購入した量（gかmL）の式
+const perText = x => `${yen(x.price * x.count)} ÷ ${numText(x.size * UNITS[x.unit][1] * x.count, 3)}${UNITS[x.unit][0]}`;
 const sameName = (a, b) => fold(a).trim() === fold(b).trim();
 // 仕入れの単価 [1gか1mLあたりの円, 'g'か'mL']
 const perUnit = x => [x.price / (x.size * UNITS[x.unit][1]), UNITS[x.unit][0]];
@@ -1441,16 +1442,16 @@ function renderCost() {
     const x = c.x, all = c.miss === c.lines.length, end = el('span', '', el('b', all ? '－' : yen(c.total)), ...(c.miss ? [el('em', all ? '計算できません' : `ほかに${c.miss}件が未計算`)] : []));
     return fold1(x.id, openedCost, [x.date, x.fields.map(fieldName).join('、') || '－', x.items.map(i => i.name).join('、'), end], () => [
       el('p', x.liters ? `使用農薬量 ${litersText(x)}（薄めた後の散布液の合計）` : '使用農薬量（L）が未入力です。「編集」から入れると計算できます。'),
-      table(['農薬名', '使用濃度', '使った量', '単価', '原価'], c.lines.map(l => el('tr', '', cell('農薬名', l.i.name, l.i.kind, 'i n'), cell('使用濃度', l.i.rate || '未入力'),
-        cell('使った量', l.amount == null ? '－' : l.unit ? amountText(l.amount, l.unit) : `${numText(l.amount)}（gかmL）`),
-        cell('単価', l.b ? `${numText(l.per, 2)}円/${l.unit}` : '－', l.b ? `${slash(l.b.date)}の仕入れ${l.b.date > x.date ? '（防除より後）' : ''}` : ''),
-        cell('原価', l.cost == null ? '－' : yen(l.cost), l.why.join('、'), 'i', true)))),
+      table(['農薬名', '使用濃度', '使用量', '単価', '使用コスト'], c.lines.map(l => el('tr', '', cell('農薬名', l.i.name, l.i.kind, 'i n'), cell('使用濃度', l.i.rate || '未入力'),
+        cell('使用量', l.amount == null ? '－' : `${numText(l.amount)}${l.unit || '（gかmL）'}`, l.amount == null ? '' : `${litersText(x)} ÷ ${numText(foldRate(l.i.rate))}倍`),
+        cell('単価', l.b ? `${numText(l.per, 2)}円/${l.unit}` : '－', l.b ? `${perText(l.b)}（${slash(l.b.date)}の仕入れ${l.b.date > x.date ? '、防除より後' : ''}）` : ''),
+        cell('使用コスト', l.cost == null ? '－' : yen(l.cost), l.cost == null ? l.why.join('、') : `${numText(l.amount)}${l.unit} × ${numText(l.per, 2)}円`, 'i', l.cost == null)))),
       edit(`${slash(x.date)}の防除の記録を編集`, () => { $('tabB').click(); openLog(x); })]);
   }));
   $('cBuys').replaceChildren(...bought.map(x => {
     const [per, unit] = perUnit(x);
     return fold1(x.id, openedCost, [x.date, x.name, `${numText(x.size, 3)}${x.unit} ${yen(x.price)} × ${x.count}`, el('span', '', el('b', yen(x.price * x.count)))], () => [
-      el('p', `単価 ${numText(per, 2)}円/${unit}`), ...(x.memo ? [Object.assign(el('p', x.memo), {className: 'note', style: 'white-space:pre-line'})] : []), edit(`${x.name}の仕入れを編集`, () => openBuy(x))]);
+      el('p', `単価 ${numText(per, 2)}円/${unit}（${perText(x)}）`), ...(x.memo ? [Object.assign(el('p', x.memo), {className: 'note', style: 'white-space:pre-line'})] : []), edit(`${x.name}の仕入れを編集`, () => openBuy(x))]);
   }));
   if (!bought.length) $('cBuys').append(Object.assign(el('p', buys.length ? 'この年の仕入れはありません。' : 'まだ仕入れの記録がありません。「仕入れを入力」を押して、農薬名、内容量、値段を入れてください。'), {className: 'note'}));
 }
