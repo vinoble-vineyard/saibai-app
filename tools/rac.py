@@ -63,7 +63,9 @@ def lookup(kind_name, use):
     for n in names:
         found = [[g, t[n]] for g, t in (('FRAC', _F), ('IRAC', _I)) if n in t]
         if not found and n not in NONE and '殺' in use:
-            raise SystemExit(f'「{n}」({kind_name})のFRAC・IRACコードを tools/rac.py に足してください。')
+            # 新しい成分で毎日の更新が止まらないように、画面には「未確認」と出しておく
+            print(f'::warning::「{n}」({kind_name})のFRAC・IRACコードを tools/rac.py に足してください。')
+            found = [[g, '未確認'] for g, k in (('FRAC', '菌'), ('IRAC', '虫')) if k in use]
         rac += [f for f in found if f not in rac]
         if '殺' in use and '菌' in use and not (n in _I and n not in _F and use == '殺虫殺菌剤') and not (n in NONE and use == '殺虫殺菌剤'):
             mark, src = CURE.get(n) or (CURE_BY_FRAC.get(_F.get(n)), 'JA')

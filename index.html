@@ -114,6 +114,7 @@ a{color:inherit}
 #nList summary b{font-size:17px}#nList small{font-size:14px;color:var(--ink2)}
 #nList ul{list-style:none;margin:0 0 14px 26px;padding:0}
 #nList li{padding:8px 0;border-top:1px dashed var(--line);overflow-wrap:anywhere}
+#nList .new{color:var(--bad);font-size:14px;font-weight:900;letter-spacing:.04em;margin-left:8px}
 #nList .only{color:var(--bad);font-weight:700}
 #nList li b,#nList li small{display:block}
 .form{border:1.5px solid var(--line);border-radius:10px;padding:14px;margin:0 0 20px}
@@ -249,7 +250,8 @@ a{color:inherit}
   <div id="map"></div>
 </main>
 <section id="paneN" role="tabpanel" aria-labelledby="tabN" hidden><div>
-  <div class="head"><h2>ブドウに登録のある農薬</h2></div>
+  <div class="head"><h2>ブドウに登録のある農薬</h2><button type="button" id="nNew" aria-pressed="false">新しく登録された農薬を探す</button></div>
+  <p class="need" id="nNewSay" role="status" hidden></p>
   <div class="nq">
     <label>農薬名・成分・病害虫<input id="nq" type="search" autocomplete="off" placeholder="例：べと病、マンゼブ、ジマンダイセン"></label>
     <label>病害虫で絞る<select id="nPest"></select></label>
@@ -258,7 +260,7 @@ a{color:inherit}
   <p class="note" id="nWarn"></p>
   <p class="note" id="nCount" role="status">読み込んでいます…</p>
   <div id="nList"></div>
-  <p class="note" id="nSrc"></p>
+  <div class="note" id="nSrc"></div>
 </div></section>
 <section id="paneK" role="tabpanel" aria-labelledby="tabK" hidden><div>
   <div class="head"><h2>気象情報</h2></div>
@@ -731,7 +733,15 @@ $('file').onchange = async () => {
 const KINDS = {殺菌剤: ['殺菌剤', '殺虫殺菌剤', '殺菌植調剤'], 殺虫剤: ['殺虫剤', '殺虫殺菌剤'], 除草剤: ['除草剤'], 植物成長調整剤: ['植物成長調整剤', '殺菌植調剤']};
 const OTHER = 'その他（展着剤など）', KNOWN = Object.values(KINDS).flat();
 const inKind = (x, k) => k === OTHER ? !KNOWN.includes(x.kind) : KINDS[k].includes(x.kind);
-let drugs = null, sources = {}, kind = '殺菌剤';
+let drugs = null, sources = {}, kind = '殺菌剤', checked = '', newOnly = false;
+const jDate = s => s.replace(/-0?/g, '/');
+// 新しい農薬: 最初の登録から1年以内のものと、毎日の確認で新しく見つけてから1年以内のもの（found。ぶどうが後から追加された農薬も入る）
+const firstReg = x => x.regs.reduce((a, r) => r.date < a ? r.date : a, x.regs[0].date);
+function newSince(x) {
+  const t = new Date(), from = `${t.getFullYear() - 1}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+  return firstReg(x) >= from ? firstReg(x) : x.found >= from ? x.found : '';
+}
+const inList = x => newOnly ? !!x.since : inKind(x, kind);
 const el = (tag, txt, ...kids) => { const e = document.createElement(tag); if (txt) e.textContent = txt; e.append(...kids); return e; };
 // 全角・半角、ひらがな・カタカナ、大文字・小文字の違いを無視して探す
 const fold = s => s.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96)).replace(/[‐－ー−-]/g, 'ー');
@@ -742,19 +752,37 @@ async function readDrugs() {
     const res = await fetch('nouyaku.json', {cache: 'no-cache'});
     if (!res.ok) throw new Error(res.status);
     const d = await res.json();
-    drugs = d.items; sources = d.sources;
+    drugs = d.items; sources = d.sources; checked = d.date;
+    for (const x of drugs) x.since = newSince(x);
     for (const x of drugs) x.key = fold([x.name, x.type, ...x.rac.map(c => c.join('')), ...x.active.map(a => a[0]), ...x.regs.flatMap(r => [r.no, r.name, r.company]), ...x.uses.flatMap(u => u.pests)].join('\n'));
     const link = el('a', '農林水産省 農薬登録情報提供システム');
     link.href = 'https://pesticide.maff.go.jp/'; link.target = '_blank'; link.rel = 'noopener';
-    $('nWarn').textContent = `${d.date.replace(/-0?/g, '/')}時点の登録情報です。その後に変更や失効があるかもしれません。使う前に、必ず製品のラベルを確認してください。`;
-    $('nSrc').replaceChildren('出典：', link, `の検索結果を加工して作成。メーカー名だけが違う農薬は、有効成分・含有量・剤型が同じものを1件にまとめています。「ぶどう」のほか、「果樹類」などぶどうを含む作物名の登録も入れています。特定の品種や栽培方法だけに使えるものは「作物」に書いてあります。`);
+    $('nWarn').textContent = `${jDate(d.date)}時点の登録情報です。毎日1回、自動で確認しています。その後に変更や失効があるかもしれません。使う前に、必ず製品のラベルを確認してください。`;
+    const src = el('p', '', '出典：', link, `の検索結果を加工して作成。メーカー名だけが違う農薬は、有効成分・含有量・剤型が同じものを1件にまとめています。「ぶどう」のほか、「果樹類」などぶどうを含む作物名の登録も入れています。特定の品種や栽培方法だけに使えるものは「作物」に書いてあります。`);
     const rac = el('a', 'クロップライフジャパンの分類表'); rac.href = 'https://www.croplifejapan.org/activity/mechanism.html'; rac.target = '_blank'; rac.rel = 'noopener';
-    $('nSrc').after(el('p', '', el('small', 'FRAC（殺菌剤）・IRAC（殺虫剤）コードは作用の仕組みの分類で、', rac, 'によります。同じ番号の農薬を続けて使うと、効かなくなりやすくなります。')),
+    $('nSrc').replaceChildren(src, el('p', '', el('small', 'FRAC（殺菌剤）・IRAC（殺虫剤）コードは作用の仕組みの分類で、', rac, 'によります。同じ番号の農薬を続けて使うと、効かなくなりやすくなります。')),
       el('p', '', el('small', '治療効果は、感染した後の散布でも効くかどうかの目安です。主に系統ごとの評価で、ブドウの病害ごとに確かめたものではありません。混合剤は、成分のどれか1つにあれば「あり」としています。「△」は資料の表記のままで、「あり」と「なし」の間の区分です。「あり」でも、耐性菌が出ている園では効かないことがあります。')));
     renderPests();
     renderDrugs();
-  } catch { $('nCount').textContent = '農薬のデータを読み込めませんでした。インターネット接続を確認して、もう一度タブを開いてください。'; }
+    return true;
+  } catch { if (!drugs) $('nCount').textContent = '農薬のデータを読み込めませんでした。インターネット接続を確認して、もう一度タブを開いてください。'; return false; }
 }
+$('nNew').onclick = async () => {
+  const say = $('nNewSay');
+  newOnly = !newOnly;
+  $('nNew').setAttribute('aria-pressed', newOnly);
+  $('nNew').textContent = newOnly ? 'すべての農薬に戻る' : '新しく登録された農薬を探す';
+  say.hidden = !newOnly;
+  if (!newOnly) { if (drugs) { renderPests(); renderDrugs(); } return; }
+  $('nq').value = ''; $('nPest').value = '';
+  say.textContent = '最新の登録情報を確認しています…';
+  if (drugs) { renderPests(); renderDrugs(); }
+  const ok = await (drugLoad = readDrugs());
+  if (!drugs) { drugLoad = null; say.textContent = '農薬のデータを読み込めませんでした。インターネット接続を確認してください。'; return; }
+  const n = drugs.filter(x => x.since).length, late = Date.now() - new Date(checked + 'T00:00:00+09:00') > 4 * 864e5;
+  say.textContent = (ok ? '' : '最新のデータを読み込めなかったため、前に読んだ内容です。') + `農林水産省の登録を${jDate(checked)}に確認しました。この1年に新しく登録された農薬は${n}件です。`
+    + (late ? '自動の確認が止まっているようです。最新の登録は農林水産省のページで確かめてください。' : '');
+};
 // 一覧の右側に出す要点。病害虫などで値が違うときは、幅を出したうえで「条件で違う」と付ける
 const pick = (uses, label) => [...new Set(uses.map(u => (u.how.find(h => h[0] === label) || [])[1] || ''))];
 const cut = v => v.replace(/\(.*?\)/g, '').trim();
@@ -782,23 +810,23 @@ function sumTimes(uses) {
 }
 const CURE = {'○': 'あり', '△': '△', '×': 'なし', 不明: '不明'};
 function summary(x, pest) {
-  const uses = x.uses.filter(u => hasPest(u, pest)), fung = kind === '殺菌剤';
+  const uses = x.uses.filter(u => hasPest(u, pest)), fung = newOnly ? inKind(x, '殺菌剤') : kind === '殺菌剤', bug = newOnly ? inKind(x, '殺虫剤') : kind === '殺虫剤';
   const cell = (label, [v, note], cls) => { const b = el('b', v); if (cls) b.className = cls; return el('div', '', el('small', label), b, ...(note ? [el('em', note)] : [])); };
   const groups = ['FRAC', 'IRAC'].map(g => [g, x.rac.filter(c => c[0] === g).map(c => c[1]).join('＋')]).filter(g => g[1]);
   const box = el('span', '', groups.length ? el('div', '', ...groups.flatMap(([g, c]) => [el('small', g), el('b', c)]))
-    : fung || kind === '殺虫剤' ? cell(fung ? 'FRAC' : 'IRAC', ['分類なし'], 't-un') : el('div'),
+    : fung || bug ? cell(fung ? 'FRAC' : 'IRAC', ['分類なし'], 't-un') : el('div'),
     cell('倍率・使用量', sumRate(uses)), cell(/日前?$/.test(sumDays(uses)[0]) ? '収穫前日数' : '使用時期', sumDays(uses)), cell('使用回数', sumTimes(uses)));
   box.className = 'sum';
   if (fung) {
     const c = x.uses.some(u => u.pests.length) ? CURE[x.cure || '不明'] : '対象外';
     box.classList.add('cu'); box.append(cell('治療効果', [c], x.cure === '×' ? 't-no' : c === '不明' || c === '対象外' ? 't-un' : ''));
-  }
+  } else if (newOnly) { box.classList.add('cu'); box.append(el('div')); } // 用途が混ざる一覧でも列をそろえる
   return box;
 }
 const hasPest = (u, p) => !p || u.pests.includes(p);
 function renderPests() {
   const count = new Map(), keep = $('nPest').value;
-  for (const x of drugs) if (inKind(x, kind)) for (const p of new Set(x.uses.flatMap(u => u.pests))) count.set(p, (count.get(p) || 0) + 1);
+  for (const x of drugs) if (inList(x)) for (const p of new Set(x.uses.flatMap(u => u.pests))) count.set(p, (count.get(p) || 0) + 1);
   const list = [...count].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'ja'));
   $('nPest').replaceChildren(new Option('すべて', ''), ...list.map(([p, n]) => new Option(`${p}（${n}）`, p)));
   $('nPest').value = count.has(keep) ? keep : '';
@@ -807,20 +835,23 @@ function renderDrugs() {
   if (!drugs) return;
   const words = fold($('nq').value).split(/\s+/).filter(Boolean), pest = $('nPest').value;
   const hit = drugs.filter(x => words.every(w => x.key.includes(w)));
+  $('nKinds').hidden = newOnly;
   $('nKinds').replaceChildren(...[...Object.keys(KINDS), OTHER].map(k => {
     const b = el('button', `${k} ${hit.filter(x => inKind(x, k)).length}`);
     b.type = 'button'; b.setAttribute('aria-pressed', k === kind);
     b.onclick = () => { kind = k; renderPests(); renderDrugs(); $('nKinds').querySelector('[aria-pressed=true]').focus(); };
     return b;
   }));
-  const list = hit.filter(x => inKind(x, kind) && x.uses.some(u => hasPest(u, pest)));
-  $('nCount').textContent = list.length ? `${kind} ${list.length}件（登録の数では${list.reduce((s, x) => s + x.regs.length, 0)}件）。名前を押すと、使える病害虫と使い方が出ます。` : `この条件に合う${kind}はありません。${!pest && hit.length ? 'ほかの用途には' + hit.length + '件あります。' : ''}`;
+  const list = hit.filter(x => inList(x) && x.uses.some(u => hasPest(u, pest)));
+  if (newOnly) list.sort((a, b) => a.since < b.since ? 1 : a.since > b.since ? -1 : 0);
+  $('nCount').textContent = newOnly ? (list.length ? `新しい農薬 ${list.length}件（新しい順）。名前を押すと、使える病害虫と使い方が出ます。` : 'この条件に合う新しい農薬はありません。') : list.length ? `${kind} ${list.length}件（登録の数では${list.reduce((s, x) => s + x.regs.length, 0)}件）。名前を押すと、使える病害虫と使い方が出ます。` : `この条件に合う${kind}はありません。${!pest && hit.length ? 'ほかの用途には' + hit.length + '件あります。' : ''}`;
   $('nList').replaceChildren(...list.map(x => {
-    const d = el('details', '', el('summary', '', el('span', '', el('b', x.name), el('small', [x.type, x.kind !== kind && kind !== OTHER && x.kind, x.regs.length > 1 ? `${x.regs.length}件の登録をまとめて表示` : x.regs[0].company].filter(Boolean).join('・'))), summary(x, pest)));
+    const d = el('details', '', el('summary', '', el('span', '', el('b', x.name, ...(x.since ? [newMark()] : [])), el('small', [x.since && (firstReg(x) === x.since ? `${jDate(x.since)}登録` : `${jDate(x.since)}にぶどうへの登録を確認`), x.type, (newOnly || x.kind !== kind && kind !== OTHER) && x.kind, x.regs.length > 1 ? `${x.regs.length}件の登録をまとめて表示` : x.regs[0].company].filter(Boolean).join('・'))), summary(x, pest)));
     d.ontoggle = () => { if (d.open && d.children.length === 1) d.append(drugUses(x, pest)); };
     return d;
   }));
 }
+const newMark = () => { const e = el('span', 'NEW'); e.className = 'new'; return e; };
 const only = t => { const e = el('small', t); e.className = 'only'; return e; };
 function drugUses(x, pest) {
   const li = (title, ...kids) => el('li', '', el('b', title), ...kids);
@@ -835,7 +866,7 @@ function drugUses(x, pest) {
     li('登録', ...x.regs.map(r => {
       const a = el('a', r.name);
       a.href = 'https://pesticide.maff.go.jp/agricultural-chemicals/details/' + r.no; a.target = '_blank'; a.rel = 'noopener';
-      return el('small', '', a, `（${r.company}・登録番号 ${r.no}）`);
+      return el('small', '', a, `（${r.company}・登録番号 ${r.no}・${jDate(r.date)}登録）`);
     })));
   return ul;
 }

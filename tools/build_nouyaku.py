@@ -2,8 +2,11 @@
 
 メーカー名だけが違う農薬は、有効成分・含有量・剤型・用途が同じことを確かめて1件にまとめる。
 
-使い方: python3 tools/build_nouyaku.py [詳細ページの保存先]
-保存先を付けると、取得済みの詳細ページ(登録ごとの成分など)を使い回す。付けなければ全件を取り直す(数分)。
+前回の nouyaku.json になかった農薬には、見つけた日を found に残す(画面のNEW表示に使う)。
+
+使い方: python3 tools/build_nouyaku.py [--full] [--force]
+ふだんは前回なかった登録だけ詳細ページ(成分や登録日)を読む。毎月1日と --full では全件を読み直す(数分)。
+登録が急に減ったり増えたりしたときは、取得の失敗とみて書き換えずに止める。確かめたうえで進めるなら --force。
 """
 import concurrent.futures, sys, time
 import csv, datetime, html, http.cookiejar, io, json, pathlib, re, unicodedata, urllib.parse, urllib.request, zipfile
@@ -36,16 +39,10 @@ def plain_name(name):
     return re.sub('「科研」$', '', re.sub('^(' + '|'.join(MAKERS) + ')[\\s　]*(?=.)', '', name))
 
 
-def detail(no, cache):
-    """登録1件の詳細ページから、剤型・会社名・有効成分と含有量を読む。"""
-    f = cache and cache / f'{no}.html'
-    if f and f.exists():
-        s = f.read_text(encoding='utf-8')
-    else:
-        s = get(f'/agricultural-chemicals/details/{no}').decode()
-        time.sleep(.2)
-        if f:
-            f.write_text(s, encoding='utf-8')
+def detail(no):
+    """登録1件の詳細ページから、剤型・会社名・登録日・有効成分と含有量を読む。"""
+    s = get(f'/agricultural-chemicals/details/{no}').decode()
+    time.sleep(.2)
     text = lambda x: ' '.join(html.unescape(re.sub('<[^>]+>', ' ', x)).split())
     cell = lambda th: re.search(th + r'</th>\s*<td>(.*?)</td>', s, re.S)[1]
     if text(cell('登録番号')) != no:
@@ -56,7 +53,9 @@ def detail(no, cache):
                     re.findall(r'<th scope="col">([^<]*成分)</th>\s*<td>(.*?)</td>\s*<td>(.*?)</td>', parts, re.S) if k == '有効成分')
     if not active:
         raise SystemExit(f'登録番号{no}の有効成分を読めませんでした。')
-    return {'form': wide(text(cell('剤型'))), 'company': re.sub('株式会社|有限会社', '', '、'.join(owner)).strip(), 'active': active}
+    era, y, m, d = re.fullmatch(r'(昭和|平成|令和)(元|\d+)年(\d+)月(\d+)日', unicodedata.normalize('NFKC', text(cell('登録年月日')))).groups()
+    year = {'昭和': 1925, '平成': 1988, '令和': 2018}[era] + (1 if y == '元' else int(y))
+    return {'form': wide(text(cell('剤型'))), 'date': f'{year}-{int(m):02}-{int(d):02}', 'company': re.sub('株式会社|有限会社', '', '、'.join(owner)).strip(), 'active': active}
 
 
 def merge(regs):
@@ -79,7 +78,7 @@ def merge(regs):
     uses.sort(key=lambda u: 'only' in u)
     a = regs[0]
     return {'name': a['name'] if len(regs) == 1 else plain_name(a['name']), 'type': a['type'], 'kind': a['kind'],
-            'active': a['active'], **rac.lookup(a['type'], a['kind']), 'regs': [{'no': x['no'], 'name': x['name'], 'company': x['company']} for x in regs], 'uses': uses}
+            'form': a['form'], 'active': a['active'], **rac.lookup(a['type'], a['kind']), 'regs': [{'no': x['no'], 'name': x['name'], 'company': x['company'], 'date': x['date']} for x in regs], 'uses': uses}
 
 
 def for_grape(crop):
@@ -93,7 +92,24 @@ def for_grape(crop):
     return bool(re.search('果樹', crop)) and 'その他果樹' not in crop
 
 
+def same(x):
+    return plain_name(x['name']), x['type'], x['kind']
+
+
+def mark_found(out, old, today):
+    """前回の一覧になかった農薬に、見つけた日を付ける。会社や登録番号だけが変わったものは新しい農薬としない。"""
+    by_no = {r['no']: x for x in old for r in x['regs']}
+    by_name = {same(x): x for x in old}
+    for x in out:
+        was = [by_no[r['no']] for r in x['regs'] if r['no'] in by_no] or [by_name[k] for k in [same(x)] if k in by_name]
+        found = next((w['found'] for w in was if 'found' in w), None) if was else today
+        if found:
+            x['found'] = found
+
+
 def main():
+    today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date().isoformat()
+    old = json.loads(OUT.read_text(encoding='utf-8'))['items'] if OUT.exists() else []
     page = get('/agricultural-chemicals/various-search/').decode()
     token = re.search(r'name="_csrf" value="([^"]+)"', page)[1]
     crops = json.loads(re.search(r'cropsListJson = (\[.*?\]);?\s*\n', page)[1])
@@ -122,22 +138,27 @@ def main():
         use = x['uses'].setdefault((tuple(how), '' if r['病害虫雑草'] else r['使用目的']), [])
         if r['病害虫雑草'] and r['病害虫雑草'] not in use:
             use.append(r['病害虫雑草'])
-    cache = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
-    if cache:
-        cache.mkdir(parents=True, exist_ok=True)
+    before = {r['no'] for x in old for r in x['regs']}
+    if old and '--force' not in sys.argv and (len(items) < len(before) * .9 or len(items.keys() - before) > 40):
+        raise SystemExit(f'登録が前回の{len(before)}件から{len(items)}件(新規{len(items.keys() - before)}件)に変わりました。取得の失敗でないか確かめてください。')
+    known = {} if '--full' in sys.argv or today.endswith('-01') else {
+        r['no']: {'form': x['form'], 'date': r['date'], 'company': r['company'], 'active': [tuple(a) for a in x['active']]}
+        for x in old if 'form' in x for r in x['regs']}
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
-        for x, d in zip(items.values(), pool.map(lambda no: detail(no, cache), items)):
+        for x, d in zip(items.values(), pool.map(lambda no: known.get(no) or detail(no), items)):
             x.update(d)
     groups = {}
     for x in sorted(items.values(), key=lambda x: (x['name'] != plain_name(x['name']), int(x['no']))):
         groups.setdefault((plain_name(x['name']), x['type'], x['kind'], x['form'], tuple(x['active'])), []).append(x)
     out = sorted(map(merge, groups.values()), key=lambda x: (x['type'], x['name'], int(x['regs'][0]['no'])))
-    today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=9))).date().isoformat()
+    if old:
+        mark_found(out, old, today)
     OUT.write_text(json.dumps({'date': today, 'sources': rac.SOURCES, 'items': out}, ensure_ascii=False, separators=(',', ':')), encoding='utf-8')
     kinds = {}
     for x in out:
         kinds[x['kind']] = kinds.get(x['kind'], 0) + 1
     print(len(items), '登録 →', len(out), '件', kinds)
+    print('新しく見つけた農薬:', [x['name'] for x in out if x.get('found') == today])
     print('除いた作物名:', sorted(skipped))
     print('使った作物名:', sorted({v for x in out for u in x['uses'] for k, v in u['how'] if k == '作物' and not re.match('(大粒種|小粒種)?ぶどう', v)}))
 
