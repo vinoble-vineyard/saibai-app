@@ -146,6 +146,8 @@ a{color:inherit}
 #bTable .fold span{overflow-wrap:anywhere}#bTable .fold .g{font-size:14px;color:var(--ink2)}#bTable .fold .c{font-size:14px;text-align:right}
 #bTable .open{padding:0 0 12px 1.6em}#bTable .open>button{min-height:36px;padding:2px 14px;font-size:14px;margin-left:10px}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 8px}.bar p{margin:0}.bar button{white-space:nowrap;min-height:36px;padding:2px 14px;font-size:14px}
+#bSum{display:block}.dist{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:0 10px;margin-bottom:8px}.dist>b{font-size:14px;line-height:44px;color:var(--ink2)}.dist>div{display:flex;flex-wrap:wrap;gap:8px}
+#bFields{display:block}#bFields>label{width:max-content;margin-bottom:8px}
 #bSum button b{margin-left:6px;font-variant-numeric:tabular-nums}
 #bTable .memo{padding-top:0;border:0;font-size:14px;color:var(--ink2);white-space:pre-line}
 @media(max-width:800px){.tabs{width:100%;gap:2px}.tabs button{flex:1;padding:8px 2px;white-space:nowrap}.drug .in{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -1067,6 +1069,18 @@ function commitSprays(next) {
   return true;
 }
 const fieldName = f => fields.find(x => x.id === f.id)?.name ?? f.name;
+// 圃場を地区ごとの行に分ける。本人の決めた分け方で、圃場名から判断する（ワイナリーA～E=四拾貫町、高茂1～3=高茂町、それ以外=大田幸町）
+const DISTRICTS = ['四拾貫町', '高茂町', '大田幸町'];
+function districtOf(name) {
+  const n = name.normalize('NFKC').trim();
+  return /ワイナリー|四拾貫|^[A-E]$/i.test(n) ? '四拾貫町' : /高茂/.test(n) ? '高茂町' : '大田幸町';
+}
+// listは {id, name} の並び。地区の中は名前の順（A、B… 1、2…）
+const byDistrict = (list, make) => DISTRICTS.map(d => [d, list.filter(f => districtOf(f.name) === d).sort((a, b) => a.name.localeCompare(b.name, 'ja', {numeric: true}))]).filter(([, l]) => l.length).map(([d, l]) => {
+  const row = el('div', '', el('b', d), el('div', '', ...l.map(make)));
+  row.className = 'dist'; row.setAttribute('role', 'group'); row.setAttribute('aria-label', d);
+  return row;
+});
 const slash = d => d.replace(/-0?/g, '/');
 
 // 農薬データから、選べる農薬と登録内容を出す
@@ -1107,7 +1121,7 @@ function openLog(x) {
   const box = f => { const c = el('input'); c.type = 'checkbox'; c.value = f.id; c.dataset.name = f.name; c.checked = on.has(f.id); return el('label', '', c, el('span', f.name)); };
   const all = el('input'); all.type = 'checkbox'; all.id = 'bAll';
   const boxes = () => [...$('bFields').querySelectorAll('input:not(#bAll)')], tick = () => { all.checked = boxes().every(c => c.checked); };
-  $('bFields').replaceChildren(...(list.length > 1 ? [el('label', '', all, el('span', 'すべて'))] : []), ...list.map(box));
+  $('bFields').replaceChildren(...(list.length > 1 ? [el('label', '', all, el('span', 'すべて'))] : []), ...byDistrict(list, box));
   if (!list.length) $('bFields').append(el('p', 'まだ圃場がありません。先に「圃場登録」タブで登録してください。'));
   all.onchange = () => boxes().forEach(c => { c.checked = all.checked; });
   boxes().forEach(c => { c.onchange = tick; }); tick();
@@ -1234,12 +1248,15 @@ function renderSprays() {
   const base = sprays.filter(x => x.date.startsWith(y)).map(x => [x, x.items.filter(i => !k || i.kind === k)]).filter(([, items]) => items.length);
   const of = id => base.filter(([x]) => !id || x.fields.some(g => g.id === id)), list = of(bField);
   $('bFilter').hidden = $('bSum').hidden = !sprays.length;
-  $('bSum').replaceChildren(...[['', 'すべて'], ...known].map(([id, n]) => {
+  const tab = ({id, name: n}) => {
     const b = el('button', n, el('b', `${of(id).length}回`));
     b.type = 'button'; b.setAttribute('aria-pressed', id === bField);
     b.onclick = () => { bField = id; renderSprays(); $('bSum').querySelector('[aria-pressed=true]').focus(); };
     return b;
-  }));
+  };
+  const all = el('div', '', tab({id: '', name: 'すべて'}));
+  all.className = 'kinds'; all.style.marginBottom = '8px';
+  $('bSum').replaceChildren(all, ...byDistrict([...known].map(([id, name]) => ({id, name})), tab));
   $('bCount').textContent = list.length ? `${bField ? known.get(bField) + '：' : ''}${y ? y + '年' : '全期間'}の${k ? k + 'の' : ''}防除は通算${list.length}回` : sprays.length ? 'この条件に合う記録はありません。' : 'まだ記録がありません。「防除を記録」を押して、日付、畑、農薬を入れてください。';
   const every = list.every(([x]) => opened.has(x.id));
   $('bFold').hidden = !list.length; $('bFold').textContent = every ? 'すべて畳む' : 'すべて開く';
