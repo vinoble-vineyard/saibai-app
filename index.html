@@ -69,8 +69,8 @@ a{color:inherit}
 .tabs{display:flex;gap:4px}
 .tabs button{background:none;color:inherit;border-radius:0;border-bottom:3px solid transparent;padding:8px 12px}
 .tabs button[aria-selected=true]{border-color:var(--accent)}
-#paneN,#paneK{grid-column:1/-1;grid-row:2/-1;overflow-y:auto;padding:16px}
-#paneN>div,#paneK>div{max-width:1180px;margin:0 auto}
+#paneN,#paneK,#paneB{grid-column:1/-1;grid-row:2/-1;overflow-y:auto;padding:16px}
+#paneN>div,#paneK>div,#paneB>div{max-width:1180px;margin:0 auto}
 .nq{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:0 12px}
 .kinds{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .wx{container-type:inline-size;overflow-x:auto;margin:0 0 12px;border-bottom:1px solid var(--line)}
@@ -116,6 +116,39 @@ a{color:inherit}
 #nList li{padding:8px 0;border-top:1px dashed var(--line);overflow-wrap:anywhere}
 #nList .only{color:var(--bad);font-weight:700}
 #nList li b,#nList li small{display:block}
+#bForm{border:1.5px solid var(--line);border-radius:10px;padding:14px;margin:0 0 20px}
+#bForm h3{font-size:18px;margin:0 0 12px}#bForm fieldset{border:0;border-top:1px solid var(--line);margin:0 0 4px;padding:10px 0 0}
+#bForm legend{font-weight:700;padding:0 8px 0 0}
+#bForm input[type=date]{max-width:220px}
+.checks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.checks label{display:flex;align-items:center;gap:8px;margin:0;min-height:44px;padding:6px 14px 6px 10px;border:1.5px solid var(--faint);border-radius:10px;color:var(--ink);font-size:16px;cursor:pointer;overflow-wrap:anywhere}
+.checks label:has(:checked){border-color:var(--accent);background:var(--hover);font-weight:700}
+.checks input{width:22px;height:22px;min-height:0;flex:none;margin:0;accent-color:var(--accent)}
+.find{position:relative;margin:0 0 12px}.find input{margin:0}
+.find ul{position:absolute;left:0;right:0;top:100%;z-index:2;background:var(--paper);box-shadow:0 4px 14px #0004;list-style:none;margin:4px 0 0;padding:0;max-height:264px;overflow-y:auto;border:1.5px solid var(--faint);border-radius:10px}
+.find li+li{border-top:1px solid var(--line)}
+.find li button{width:100%;text-align:left;background:none;color:inherit;font-weight:400;border-radius:0;display:grid;padding:6px 12px;overflow-wrap:anywhere}.find li button:hover{background:var(--hover)}
+.find li small{color:var(--ink2);font-size:13px}.find li b{font-size:16px}
+.drug{background:var(--hover);border-radius:10px;padding:10px 12px;margin:0 0 12px}
+.drug .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px}.drug .top b{font-size:17px;overflow-wrap:anywhere}
+.drug .in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 12px;align-items:start}
+.drug .in>div{font-size:14px;color:var(--ink2);margin-bottom:12px;overflow-wrap:anywhere}.drug .in>div b{display:block;font-size:16px;color:var(--ink)}
+.drug ul{padding-left:18px;margin:0;font-size:14px}.drug li small{display:block}
+.drug em,#bTable em{font-style:normal;font-size:12px;font-weight:700;color:var(--bad);display:block}
+#bTable{margin:0 0 16px}#bTable table{width:100%;border-collapse:collapse}
+#bTable th,#bTable td{text-align:left;vertical-align:top;padding:9px 10px;overflow-wrap:anywhere;border-top:1px solid var(--line)}
+#bTable thead th{font-size:13px;color:var(--ink2);border:0;white-space:nowrap}
+#bTable tbody:last-child{border-bottom:1px solid var(--line)}
+#bTable tbody tr+tr td.i{border-top:1px dashed var(--line)}
+#bTable small{display:block;font-size:12px;color:var(--ink2)}
+#bTable .d{white-space:nowrap;font-weight:700}#bTable .d button{display:block;min-height:36px;padding:2px 12px;margin-top:4px;font-size:14px}
+#bTable .memo{padding-top:0;border:0;font-size:14px;color:var(--ink2);white-space:pre-line}
+@media(max-width:800px){.tabs{width:100%;gap:2px}.tabs button{flex:1;padding:8px 2px;white-space:nowrap}.drug .in{grid-template-columns:repeat(2,minmax(0,1fr))}
+#bTable table,#bTable tbody{display:block}#bTable thead{display:none}
+#bTable tbody{border-top:1.5px solid var(--faint);padding:10px 0}#bTable tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px}
+#bTable td{border:0!important;padding:0}#bTable td::before{content:attr(data-l);display:block;font-size:12px;color:var(--ink2);font-weight:400}
+#bTable .d{display:flex;align-items:center;gap:12px;font-size:17px}#bTable .d::before,#bTable .memo::before{content:none}#bTable .d button{margin:0}
+#bTable .d,#bTable .f,#bTable .n,#bTable .memo{grid-column:1/-1}#bTable .n{font-size:17px;border-top:1px dashed var(--line)!important;margin-top:6px;padding-top:8px}}
 @media(max-width:1000px){#nList summary{flex-wrap:wrap}#nList summary>span{flex:1 1 calc(100% - 40px)}#nList .sum,#nList .sum.cu{flex:1 1 100%;margin-left:24px;grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:800px){.nq{grid-template-columns:minmax(0,1fr)}body{grid-template:auto minmax(0,46dvh) minmax(0,1fr)/minmax(0,1fr)}main{grid-row:2}aside{grid-row:3;border-right:0;border-top:1px solid var(--line)}header{padding:8px 12px}h1{font-size:17px}#search button{padding:8px 12px}}
 </style>
@@ -127,6 +160,7 @@ a{color:inherit}
     <button type="button" role="tab" id="tabF" aria-controls="side map">圃場登録</button>
     <button type="button" role="tab" id="tabN" aria-controls="paneN">農薬検索</button>
     <button type="button" role="tab" id="tabK" aria-controls="paneK">気象情報</button>
+    <button type="button" role="tab" id="tabB" aria-controls="paneB">防除歴</button>
   </div>
   <form id="search">
     <input id="q" aria-label="場所を探す" placeholder="住所・地名、緯度経度、Google MapのURL" autocomplete="off">
@@ -231,6 +265,24 @@ a{color:inherit}
   <p class="note" id="kMsg" role="status"></p>
   <div class="wx" id="kPast" tabindex="0" role="region" aria-label="過去の気象の表"></div>
   <p class="note" id="kSrc"></p>
+</div></section>
+<section id="paneB" role="tabpanel" aria-labelledby="tabB" hidden><div>
+  <div class="head"><h2>防除歴</h2><button type="button" id="bAdd">防除を記録</button></div>
+  <form id="bForm" hidden novalidate>
+    <h3 id="bTitle"></h3>
+    <label>日付<input id="bDate" type="date" required></label>
+    <fieldset><legend>畑</legend><div class="checks" id="bFields"></div></fieldset>
+    <p class="note" id="bData" role="status"></p>
+    <div id="bKinds"></div>
+    <label>メモ<textarea id="bMemo" rows="2" maxlength="2000"></textarea></label>
+    <p id="bErr" class="bad" role="alert"></p>
+    <div class="row"><button>保存</button><button type="button" class="ghost" id="bCancel">やめる</button><button type="button" class="ghost bad" id="bDel">この記録を削除</button></div>
+  </form>
+  <div class="mon" id="bFilter"><select id="bYear" aria-label="年"></select><select id="bField" aria-label="畑"></select><select id="bKind" aria-label="農薬の種類"></select></div>
+  <p class="note" id="bCount" role="status"></p>
+  <div id="bTable"></div>
+  <p class="note">収穫前日数と使用回数は、記録したときの農薬登録の内容です。「今年○回目」は、同じ農薬名をその畑に1～12月に記録した回数です。同じ成分を含むほかの農薬の回数は合計していません。使う前に、必ず製品のラベルを確認してください。</p>
+  <p class="note" id="bSync"></p>
 </div></section>
 <div id="fresh" role="status" hidden><span>アプリの新しい版があります。</span><button type="button" id="freshGo">更新する</button></div>
 <div id="toast" role="status" hidden></div>
@@ -563,13 +615,13 @@ $('editView').onsubmit = e => {
   closeEditor();
   toast(`「${f.name}」を保存しました（${inA(real(f.area))}）。`);
 };
-addEventListener('beforeunload', e => { if (draft?.dirty) e.preventDefault(); });
+addEventListener('beforeunload', e => { if (draft?.dirty || log?.dirty) e.preventDefault(); });
 
 // ---- 取り込み・バックアップ ----
 $('backup').onclick = () => {
   const d = new Date(), day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({version: 1, cal, fields}, null, 1)], {type: 'application/json'}));
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({version: 1, cal, fields, sprays}, null, 1)], {type: 'application/json'}));
   a.download = `hojo-backup-${day}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
@@ -600,7 +652,8 @@ $('file').onchange = async () => {
     const data = kml ? {fields: fromKml(src)} : JSON.parse(src), raw = data.fields;
     if (!Array.isArray(raw)) throw new Error();
     const got = raw.map(cleanField).filter(Boolean);
-    if (!got.length) return toast('ファイルに区画（多角形）がありませんでした。');
+    const logs = kml || !Array.isArray(data.sprays) ? [] : data.sprays.map(cleanSpray).filter(Boolean);
+    if (!got.length && !logs.length) return toast('ファイルに区画（多角形）がありませんでした。');
     const next = [...fields];
     let added = 0, updated = 0;
     for (const f of got) {
@@ -610,7 +663,12 @@ $('file').onchange = async () => {
       for (let n = 2; next.some(x => x.name === f.name); n++) f.name = `${base} (${n})`;
       next.push(f); added++;
     }
-    if (commit(next, cal || cleanCal(data.cal))) { fit(got); toast(`${added}か所を追加、${updated}か所を更新しました。`); }
+    if (!commit(next, cal || cleanCal(data.cal))) return;
+    const all = new Map(sprays.map(x => [x.id, x]));
+    let put = 0;
+    for (const x of logs) if (!all.has(x.id) || all.get(x.id).updatedAt < x.updatedAt) { all.set(x.id, x); put++; }
+    if (put && !commitSprays([...all.values()])) return;
+    fit(got); toast(`${added}か所を追加、${updated}か所を更新しました。${put ? `防除歴は${put}件を取り込みました。` : ''}`);
   } catch { toast('ファイルを読めませんでした。バックアップ（.json）かKML（.kml）を選んでください。'); }
 };
 
@@ -624,8 +682,9 @@ let drugs = null, sources = {}, kind = '殺菌剤';
 const el = (tag, txt, ...kids) => { const e = document.createElement(tag); if (txt) e.textContent = txt; e.append(...kids); return e; };
 // 全角・半角、ひらがな・カタカナ、大文字・小文字の違いを無視して探す
 const fold = s => s.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 96)).replace(/[‐－ー−-]/g, 'ー');
-async function loadDrugs() {
-  if (drugs) return;
+let drugLoad = null;
+const loadDrugs = () => drugLoad ??= readDrugs().finally(() => { if (!drugs) drugLoad = null; });
+async function readDrugs() {
   try {
     const res = await fetch('nouyaku.json', {cache: 'no-cache'});
     if (!res.ok) throw new Error(res.status);
@@ -957,14 +1016,251 @@ $('kYear').onchange = $('kMonth').onchange = () => {
   $('kSrc').append('出典：実測値は', link('気象庁「過去の気象データ・ダウンロード」', 'https://www.data.jma.go.jp/risk/obsdl/index.php'), 'を加工して作成（最高湿度は毎正時の値の最大）。UVは、衛星観測をもとにした', link('NASA POWER', 'https://power.larc.nasa.gov/'), 'の推定値で、まだ出ていない直近の約3か月は', link('Open-Meteo', 'https://open-meteo.com/'), 'の気象モデルの値です。予報と地区の推定値もOpen-Meteo（CC BY 4.0）によります。「－」は観測がないか、欠測の日です。');
 }
 
-const TABS = {hojo: 'tabF', nouyaku: 'tabN', kisho: 'tabK'};
+// ---- 防除歴 ----
+// 1件 = 1回の防除 {id, date, fields: [{id, name}], items: [農薬], memo, createdAt, updatedAt}
+// 農薬 {kind, name, own, ing, rate, reg, pest, phi, phiNote, times, timesNote}。登録内容（reg, phi, times）は記録した時点の値を残す。own=本人の手入力
+const SPRAYS = 'saibai:sprays';
+const LOG_KINDS = ['殺菌剤', '殺虫剤', '展着剤', 'バイオスティミュラント'];
+let sprays = [];
+let log = null; // 入力中の記録 {id, items, dirty}
+function cleanSpray(x) {
+  if (!x || !/^\d{4}-\d{2}-\d{2}$/.test(x.date) || !Array.isArray(x.items)) return null;
+  const now = new Date().toISOString();
+  return {
+    id: text(x.id, 60) || newId(), date: x.date,
+    fields: (Array.isArray(x.fields) ? x.fields : []).map(f => ({id: text(f?.id, 60), name: text(f?.name, 60)})),
+    items: x.items.filter(i => i && LOG_KINDS.includes(i.kind) && i.name).map(i => ({
+      kind: i.kind, name: text(i.name, 80), own: !!i.own, ing: text(i.ing, 300), rate: text(i.rate, 60), reg: text(i.reg, 60), pest: text(i.pest, 60),
+      phi: text(i.phi, 60), phiNote: text(i.phiNote, 30), times: text(i.times, 60), timesNote: text(i.timesNote, 30)})),
+    memo: text(x.memo, 2000), createdAt: text(x.createdAt, 40) || now, updatedAt: text(x.updatedAt, 40) || now
+  };
+}
+function loadSprays() {
+  const raw = read(SPRAYS);
+  if (!raw) return [];
+  try { return JSON.parse(raw).sprays.map(cleanSpray).filter(Boolean); }
+  catch { write(SPRAYS + ':broken', raw); toast('防除歴を読めませんでした。元のデータは別に残してあります。'); return []; }
+}
+function writeSprays(next) {
+  next.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : a.createdAt < b.createdAt ? 1 : -1);
+  if (!write(SPRAYS, JSON.stringify({version: 1, sprays: next}))) { toast('防除歴を保存できませんでした。ブラウザの保存容量や、プライベートブラウズになっていないかを確認してください。'); return false; }
+  sprays = next;
+  return true;
+}
+function commitSprays(next) {
+  const st = getSync(), old = new Map(sprays.map(x => [x.id, JSON.stringify(x)])), now = new Set(next.map(x => x.id));
+  if (st) unsent(st);
+  if (!writeSprays(next)) return false;
+  if (st) {
+    for (const x of next) if (old.get(x.id) !== JSON.stringify(x)) st.sp[x.id] = newId();
+    for (const id of old.keys()) if (!now.has(id)) st.sp[id] = newId();
+    setSync(st);
+  }
+  renderSprays();
+  flushSprays();
+  return true;
+}
+const fieldName = f => fields.find(x => x.id === f.id)?.name ?? f.name;
+const slash = d => d.replace(/-0?/g, '/');
+
+// 農薬データから、選べる農薬と登録内容を出す
+const drugsOf = k => (drugs ?? []).filter(x => k === '展着剤' ? x.type === '展着剤' : KINDS[k] && inKind(x, k));
+const drugOf = i => i.own ? null : drugsOf(i.kind).find(x => x.name === i.name);
+function ingOf(x) {
+  if (x.type === '展着剤') return x.active.map(a => a.join(' ')).join('、');
+  const base = x.type.replace(/(水和剤|水溶剤|くん煙剤|ペースト剤|塗布剤|乳剤|液剤|粒剤|粉剤|油剤|エアゾル)$/, '').replace(/([^合])剤$/, '$1');
+  return base + (x.active.length === 1 && x.active[0][1].endsWith('%') ? ` ${x.active[0][1]}` : '');
+}
+function register(i, x) {
+  const uses = x.uses.filter(u => hasPest(u, i.pest)), was = i.reg;
+  const [reg, regNote] = sumRate(uses), [phi, phiNote] = sumDays(uses), [times, timesNote] = sumTimes(uses);
+  i.ing = ingOf(x);
+  i.reg = reg === '詳細を見る' || reg === '記載なし' ? '' : reg;
+  i.phi = phi === '詳細を見る' ? '登録内容を確認' : /日前?$/.test(phi) ? phi + 'まで' : phi; i.phiNote = phiNote || '';
+  i.times = /回$/.test(times) ? times + '以内' : times; i.timesNote = timesNote || '';
+  // 登録の倍率が1つに決まるときだけ、使用濃度の初めの値にする
+  if (!i.rate || i.rate === was) i.rate = !regNote && /^\d+倍$/.test(i.reg) ? i.reg : '';
+  return i;
+}
+const foldRate = s => +(s.normalize('NFKC').replace(/,/g, '').match(/^(\d+(?:\.\d+)?)\s*倍$/) || [])[1] || null;
+function rateWarn(i) {
+  const m = i.reg.match(/^(\d+)(?:～(\d+))?倍$/), v = foldRate(i.rate);
+  return m && v && (v < +m[1] || v > +(m[2] || m[1])) ? '登録と違う倍率です' : '';
+}
+
+function openLog(x) {
+  if (log?.dirty && !confirm('保存していない変更があります。破棄しますか？')) return;
+  log = {id: x?.id ?? null, items: x ? x.items.map(i => ({...i})) : [], dirty: false};
+  $('bTitle').textContent = x ? '記録を編集' : '防除を記録';
+  $('bDate').value = x?.date ?? today();
+  $('bMemo').value = x?.memo ?? '';
+  $('bErr').textContent = '';
+  $('bDel').hidden = !x;
+  // 削除済みの圃場も、その記録に入っていれば選べるまま残す
+  const on = new Set(x?.fields.map(f => f.id)), list = [...fields, ...(x?.fields ?? []).filter(f => !fields.some(g => g.id === f.id))];
+  const box = f => { const c = el('input'); c.type = 'checkbox'; c.value = f.id; c.dataset.name = f.name; c.checked = on.has(f.id); return el('label', '', c, el('span', f.name)); };
+  const all = el('input'); all.type = 'checkbox'; all.id = 'bAll';
+  const boxes = () => [...$('bFields').querySelectorAll('input:not(#bAll)')], tick = () => { all.checked = boxes().every(c => c.checked); };
+  $('bFields').replaceChildren(...(list.length > 1 ? [el('label', '', all, el('span', 'すべて'))] : []), ...list.map(box));
+  if (!list.length) $('bFields').append(el('p', 'まだ圃場がありません。先に「圃場登録」タブで登録してください。'));
+  all.onchange = () => boxes().forEach(c => { c.checked = all.checked; });
+  boxes().forEach(c => { c.onchange = tick; }); tick();
+  $('bForm').hidden = false; $('bAdd').hidden = true;
+  $('bData').textContent = drugs ? '' : '農薬のデータを読み込んでいます…';
+  renderKinds();
+  $('paneB').scrollTop = 0;
+  loadDrugs().then(() => { if (!log) return; $('bData').textContent = drugs ? '' : '農薬のデータを読み込めませんでした。農薬名を入れて、手入力で追加できます。'; LOG_KINDS.forEach(renderKind); });
+}
+function closeLog() { log = null; $('bForm').hidden = true; $('bAdd').hidden = false; renderSprays(); }
+function renderKinds() {
+  $('bKinds').replaceChildren(...LOG_KINDS.map((k, n) => {
+    const q = el('input'), hits = el('ul'), cards = el('div'), find = el('div', '', q, hits);
+    q.type = 'search'; q.autocomplete = 'off'; q.id = 'bq' + n; q.setAttribute('aria-label', `${k}を選ぶ`);
+    q.placeholder = k === 'バイオスティミュラント' ? '名前を入れて追加' : `押して選ぶ（名前・成分・病害虫でも探せます）`.replace('・病害虫', k === '展着剤' ? '' : '・病害虫');
+    hits.hidden = true; find.className = 'find'; cards.id = 'bc' + n;
+    const add = i => { log.items.push(i); log.dirty = true; q.value = ''; hits.hidden = true; renderKind(k); cards.lastElementChild.querySelector('input,select')?.focus({preventScroll: true}); };
+    const show = () => {
+      const words = fold(q.value).split(/\s+/).filter(Boolean), name = q.value.trim();
+      const seen = new Map(); // 手入力した農薬は、次から一覧に出す。新しい記録の値を使う
+      for (const x of sprays) for (const i of x.items) if (i.own && i.kind === k && !seen.has(i.name)) seen.set(i.name, i);
+      const own = [...seen.values()].filter(i => words.every(w => fold(i.name + '\n' + i.ing).includes(w)));
+      const list = drugsOf(k).filter(x => words.every(w => x.key.includes(w)));
+      if (words.length) { const w = fold(name), rank = x => fold(x.name).startsWith(w) ? 0 : fold(x.name).includes(w) ? 1 : 2; list.sort((a, b) => rank(a) - rank(b)); }
+      const row = (title, sub, go) => { const b = el('button', '', el('b', title), ...(sub ? [el('small', sub)] : [])); b.type = 'button'; b.onclick = go; return el('li', '', b); };
+      const exact = [...own, ...list].some(x => fold(x.name) === fold(name));
+      hits.replaceChildren(
+        ...own.map(i => row(i.name, ['手入力', i.ing].filter(Boolean).join('・'), () => add({...i}))),
+        ...list.map(x => row(x.name, ingOf(x), () => add(register({kind: k, name: x.name, own: false, rate: '', reg: '', pest: ''}, x)))),
+        ...(name && !exact ? [row(`「${name}」を手入力で追加`, 'ブドウの登録データにない農薬や資材です', () => add({kind: k, name, own: true, ing: '', rate: '', reg: '', pest: '', phi: '', phiNote: '', times: '', timesNote: ''}))] : []));
+      hits.hidden = !hits.children.length;
+      hits.scrollTop = 0;
+    };
+    q.onfocus = q.oninput = show;
+    q.onkeydown = e => {
+      if (e.key === 'Escape') hits.hidden = true;
+      if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (q.value.trim()) hits.querySelector('button')?.click(); }
+      if (e.key === 'ArrowDown') { e.preventDefault(); hits.querySelector('button')?.focus(); }
+    };
+    hits.onkeydown = e => {
+      const li = e.target.closest('li'), to = e.key === 'ArrowDown' ? li.nextElementSibling : e.key === 'ArrowUp' ? li.previousElementSibling : null;
+      if (e.key === 'Escape') { hits.hidden = true; q.focus(); hits.hidden = true; }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); (to?.firstChild ?? (e.key === 'ArrowUp' ? q : null))?.focus(); }
+    };
+    return el('fieldset', '', el('legend', k), cards, find);
+  }));
+  LOG_KINDS.forEach(renderKind);
+}
+// 一覧の外を押したら閉じる
+document.addEventListener('pointerdown', e => { for (const u of document.querySelectorAll('#bKinds .find ul')) if (!u.parentElement.contains(e.target)) u.hidden = true; });
+document.addEventListener('focusin', e => { for (const u of document.querySelectorAll('#bKinds .find ul')) if (!u.parentElement.contains(e.target)) u.hidden = true; });
+function renderKind(k) {
+  $('bc' + LOG_KINDS.indexOf(k)).replaceChildren(...log.items.filter(i => i.kind === k).map(i => {
+    const x = drugOf(i), off = el('button', '外す'); off.type = 'button'; off.className = 'ghost'; off.setAttribute('aria-label', `${i.name}を外す`);
+    off.onclick = () => { log.items.splice(log.items.indexOf(i), 1); log.dirty = true; renderKind(k); };
+    const input = (label, key, holder) => { const n = el('input'); n.value = i[key]; n.placeholder = holder; n.maxLength = key === 'ing' ? 300 : 60; n.autocomplete = 'off'; n.oninput = () => { i[key] = n.value; }; return el('label', label, n); };
+    const show = (label, v, note) => el('div', label, el('b', v || '－'), ...(note ? [el('em', note)] : []));
+    const warn = el('em', rateWarn(i)), rate = input('使用濃度', 'rate', '例：1000倍');
+    if (i.reg) rate.append(el('span', `登録 ${i.reg}`));
+    rate.append(warn);
+    rate.querySelector('input').onchange = e => { const v = e.target.value.normalize('NFKC').trim(); i.rate = e.target.value = /^\d+$/.test(v) ? v + '倍' : e.target.value.trim(); warn.textContent = rateWarn(i); };
+    const box = el('div');
+    box.className = 'in';
+    if (i.own) box.append(input('成分', 'ing', 'ラベルの成分'), rate, input('収穫前日数', 'phi', '例：7日前まで'), input('使用回数', 'times', '例：3回以内'));
+    else box.append(show('成分', i.ing), rate, show('収穫前日数', i.phi, i.phiNote), show('使用回数（登録）', i.times, i.timesNote));
+    const card = el('div', '', el('div', '', el('b', i.name), off), box);
+    card.className = 'drug'; card.firstChild.className = 'top';
+    const pests = x ? [...new Set(x.uses.flatMap(u => u.pests))] : [];
+    if (x && x.uses.length > 1 && pests.length > 1) {
+      const s = el('select'); s.append(new Option('選ばない', ''), ...pests.map(p => new Option(p, p))); s.value = pests.includes(i.pest) ? i.pest : '';
+      s.onchange = () => { i.pest = s.value; register(i, x); log.dirty = true; renderKind(k); };
+      box.before(el('label', '対象の病害虫（選ぶと、その登録内容になります）', s));
+    }
+    if (x) {
+      const d = el('details', '', el('summary', '登録内容を見る'));
+      d.ontoggle = () => { if (d.open && d.children.length === 1) d.append(drugUses(x, i.pest)); };
+      card.append(d);
+    }
+    return card;
+  }));
+}
+$('bAdd').onclick = () => openLog(null);
+$('bForm').oninput = () => { log.dirty = true; };
+$('bCancel').onclick = () => { if (!log.dirty || confirm('保存していない変更があります。破棄しますか？')) closeLog(); };
+$('bDel').onclick = () => {
+  const x = sprays.find(y => y.id === log.id);
+  if (x && !confirm(`${slash(x.date)}の防除の記録を削除しますか？ 元に戻せません。`)) return;
+  if (commitSprays(sprays.filter(y => y.id !== log.id))) { closeLog(); toast('防除の記録を削除しました。'); }
+};
+$('bForm').onsubmit = e => {
+  e.preventDefault();
+  const picked = [...$('bFields').querySelectorAll('input:not(#bAll):checked')].map(c => ({id: c.value, name: c.dataset.name}));
+  const left = LOG_KINDS.map((k, n) => $('bq' + n).value.trim()).find(Boolean);
+  const err = !$('bDate').value ? '日付を入れてください。' : !picked.length ? '畑を1つ以上選んでください。' : left ? `「${left}」がまだ追加されていません。候補から選ぶか、入力を消してください。` : !log.items.length ? '農薬を1つ以上選んでください。' : '';
+  $('bErr').textContent = err;
+  if (err) return;
+  const old = sprays.find(x => x.id === log.id), now = new Date().toISOString();
+  const x = cleanSpray({id: log.id, date: $('bDate').value, fields: picked, items: log.items, memo: $('bMemo').value.trim(), createdAt: old?.createdAt, updatedAt: old && old.updatedAt >= now ? new Date(Date.parse(old.updatedAt) + 1).toISOString() : now});
+  if (!x) { $('bErr').textContent = '日付を確認してください。'; return; }
+  if (!commitSprays([...sprays.filter(y => y.id !== x.id), x])) return;
+  if ($('bYear').value) $('bYear').value = x.date.slice(0, 4);
+  closeLog();
+  toast(`${slash(x.date)}の防除を保存しました。`);
+};
+
+// 同じ年に、同じ畑で、同じ農薬を使った何回目か。畑ごとに数える
+function nth(x, i) {
+  const same = sprays.filter(y => y.date.slice(0, 4) === x.date.slice(0, 4) && y.items.some(j => j.kind === i.kind && j.name === i.name) && (y.date < x.date || (y.date === x.date && y.createdAt <= x.createdAt)));
+  return x.fields.map(f => same.filter(y => y.fields.some(g => g.id === f.id)).length);
+}
+function renderSprays() {
+  if ($('paneB').hidden) return;
+  renderSync();
+  const thisYear = today().slice(0, 4), keep = [$('bYear').value, $('bField').value, $('bKind').value], first = !$('bYear').options.length;
+  const ys = [...new Set([thisYear, ...sprays.map(x => x.date.slice(0, 4))])].sort().reverse();
+  const known = new Map([...fields.map(f => [f.id, f.name]), ...sprays.flatMap(x => x.fields).filter(f => !fields.some(g => g.id === f.id)).map(f => [f.id, f.name])]);
+  $('bYear').replaceChildren(new Option('すべての年', ''), ...ys.map(y => new Option(y + '年', y)));
+  $('bField').replaceChildren(new Option('すべての畑', ''), ...[...known].map(([id, n]) => new Option(n, id)));
+  $('bKind').replaceChildren(new Option('すべての種類', ''), ...LOG_KINDS.map(k => new Option(k, k)));
+  $('bYear').value = first ? thisYear : ys.includes(keep[0]) ? keep[0] : ''; $('bField').value = known.has(keep[1]) ? keep[1] : ''; $('bKind').value = keep[2];
+  const y = $('bYear').value, f = $('bField').value, k = $('bKind').value;
+  const list = sprays.filter(x => x.date.startsWith(y) && (!f || x.fields.some(g => g.id === f))).map(x => [x, x.items.filter(i => !k || i.kind === k)]).filter(([, items]) => items.length);
+  $('bFilter').hidden = !sprays.length;
+  $('bCount').textContent = list.length ? `${list.length}回の防除` : sprays.length ? 'この条件に合う記録はありません。' : 'まだ記録がありません。「防除を記録」を押して、日付、畑、農薬を入れてください。';
+  if (!list.length) { $('bTable').replaceChildren(); return; }
+  const cell = (label, v, note, cls = 'i') => { const t = el('td', '', el('span', v || '－'), ...(note ? [el('em', note)] : [])); t.dataset.l = label; t.className = cls; return t; };
+  const heads = ['日付', '畑', '農薬名', '成分', '使用濃度', '収穫前日数', '使用回数'];
+  $('bTable').replaceChildren(el('table', '', el('thead', '', el('tr', '', ...heads.map(h => { const t = el('th', h); t.scope = 'col'; return t; }))),
+    ...list.map(([x, items]) => {
+      const rows = items.map(i => {
+        const n = cell('農薬名', i.name, '', 'i n'), ns = nth(x, i), lo = Math.min(...ns), hi = Math.max(...ns), cap = +(i.times.match(/^(\d+)回/) || [])[1];
+        n.append(el('small', [i.kind, i.pest && `対象：${i.pest}`].filter(Boolean).join('・')));
+        const r = cell('使用濃度', i.rate, rateWarn(i));
+        if (!i.rate && i.reg) r.firstChild.textContent = '未入力';
+        if (i.reg && i.rate !== i.reg) r.append(el('small', `登録 ${i.reg}`));
+        const t = cell('使用回数', i.times, i.timesNote);
+        if (ns.length) t.append(el('small', `今年${lo === hi ? hi : `${lo}～${hi}`}回目`.replace('今年', x.date.startsWith(thisYear) ? '今年' : 'この年')));
+        if (cap && hi > cap && !i.timesNote) t.append(el('em', '登録の回数を超えています'));
+        return el('tr', '', n, cell('成分', i.ing), r, cell('収穫前日数', i.phi, i.phiNote), t);
+      });
+      const d = el('td', slash(x.date)), b = el('button', '編集'), where = cell('畑', x.fields.map(fieldName).join('、'), '', 'f');
+      b.type = 'button'; b.className = 'ghost'; b.setAttribute('aria-label', `${slash(x.date)}の記録を編集`); b.onclick = () => openLog(x);
+      d.className = 'd'; d.append(b); d.rowSpan = where.rowSpan = rows.length + (x.memo ? 1 : 0);
+      rows[0].prepend(d, where);
+      if (x.memo) { const m = el('td', x.memo); m.colSpan = 5; m.className = 'memo'; rows.push(el('tr', '', m)); }
+      return el('tbody', '', ...rows);
+    })));
+}
+for (const id of ['bYear', 'bField', 'bKind']) $(id).onchange = renderSprays;
+
+const TABS = {hojo: 'tabF', nouyaku: 'tabN', kisho: 'tabK', boujo: 'tabB'};
 function showTab(t) {
   if (!Object.hasOwn(TABS, t)) t = 'hojo';
   for (const k in TABS) $(TABS[k]).setAttribute('aria-selected', k === t);
   $('side').hidden = $('mapPane').hidden = $('search').hidden = t !== 'hojo';
-  $('paneN').hidden = t !== 'nouyaku'; $('paneK').hidden = t !== 'kisho';
+  $('paneN').hidden = t !== 'nouyaku'; $('paneK').hidden = t !== 'kisho'; $('paneB').hidden = t !== 'boujo';
   if (t === 'nouyaku') loadDrugs();
   else if (t === 'kisho') renderWx();
+  else if (t === 'boujo') renderSprays();
   else if (map) { map.invalidateSize(); if (!placed) { placed = true; fit(fields); } }
 }
 let placed = false; // 地図を圃場に合わせたか。隠れている間は合わせられない
@@ -975,7 +1271,7 @@ for (const k in TABS) $(TABS[k]).onclick = () => { history.replaceState(null, ''
 // FIREBASEの値は公開してよい接続先の情報。読み書きの制限はFirestoreのルール（users/{uid}は本人だけ）で行う。
 const FIREBASE = {apiKey: 'AIzaSyDE4s7_8T1tCNpGkwvnSJ8zcLga1-rbJA8', authDomain: 'saibai-app.firebaseapp.com', projectId: 'saibai-app', appId: '1:792562456157:web:c096b333cbbe8ea44c1fb4'};
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
-const SYNC = 'saibai:sync'; // {uid, email, pending: {圃場id: 印}, cal: 印}
+const SYNC = 'saibai:sync'; // {uid, email, pending: {圃場id: 印}, cal: 印, sp: {防除歴id: 印}}
 let fb = null, user = null, stop = null, waiting = null, server = {}, syncErr = '';
 const getSync = () => { try { return JSON.parse(read(SYNC)); } catch { return null; } };
 const setSync = v => write(SYNC, JSON.stringify(v));
@@ -998,7 +1294,7 @@ async function startSync() {
   return fb;
 }
 function onUser(u) {
-  stop?.(); stop = null; waiting = null; server = {}; syncErr = '';
+  stop?.(); stop = null; waiting = null; server = {}; syncErr = ''; sprayErr = ''; sprayReady = false;
   user = u;
   if (u) {
     const st = getSync();
@@ -1012,7 +1308,10 @@ function onUser(u) {
     const got = (k, pick) => snap => { if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return; server[k] = pick(snap); if (server.fields && 'cal' in server) applyServer(server); };
     const a = fb.onSnapshot(fb.collection(...home, 'fields'), opt, got('fields', s => s.docs.map(d => fromDoc(d.id, d.data())).filter(Boolean)), fail);
     const b = fb.onSnapshot(fb.doc(...home, 'settings', 'area'), opt, got('cal', s => s.exists() ? {value: cleanCal(s.data().cal)} : null), fail);
-    stop = () => { a(); b(); };
+    // 防除歴は圃場と別に読み書きする。片方が失敗しても、もう片方は続けるため
+    const c = fb.onSnapshot(fb.collection(...home, 'sprays'), opt, s => { if (!s.metadata.fromCache && !s.metadata.hasPendingWrites) applySprays(s.docs.map(d => cleanSpray({...d.data(), id: d.id})).filter(Boolean)); },
+      e => { sprayErr = e.code === 'permission-denied' ? '防除歴を共有の保存場所から読めません。Firestoreのルールを確認してください。記録はこの端末に残っています。' : '防除歴の共有の保存場所につながりません。記録はこの端末に残っています。'; renderSync(); });
+    stop = () => { a(); b(); c(); };
   }
   renderSync();
 }
@@ -1047,6 +1346,51 @@ function applyServer(s) {
   if (firstLook) fit(fields);
   flush();
 }
+// 防除歴の同期。まだ印（sp）がないときは、手元の記録をすべて未送信として扱う
+let sprayErr = '', sprayReady = false, sendingSprays = false;
+const unsent = st => st.sp ??= Object.fromEntries(sprays.map(x => [x.id, newId()]));
+function applySprays(got) {
+  const st = getSync();
+  if (!user || !st || st.uid !== user.uid) return;
+  const mine = new Map(sprays.map(x => [x.id, x])), next = new Map(got.map(x => [x.id, x])), sp = unsent(st);
+  for (const id in sp) {
+    const m = mine.get(id), t = next.get(id);
+    if (!m) next.delete(id);
+    else if (t && t.updatedAt > m.updatedAt) delete sp[id];
+    else next.set(id, m);
+  }
+  if (!writeSprays([...next.values()])) return;
+  setSync(st);
+  sprayErr = ''; sprayReady = true;
+  renderSprays();
+  flushSprays();
+}
+async function flushSprays() {
+  renderSync();
+  const st = getSync();
+  if (sendingSprays || !sprayReady || !user || !st || st.uid !== user.uid) return;
+  const ids = Object.keys(unsent(st)).slice(0, 400);
+  if (!ids.length) return;
+  sendingSprays = true;
+  let sent = false;
+  try {
+    const batch = fb.writeBatch(fb.db), mine = new Map(sprays.map(x => [x.id, x]));
+    for (const id of ids) {
+      const ref = fb.doc(fb.db, 'users', user.uid, 'sprays', id);
+      if (mine.has(id)) { const {id: _, ...x} = mine.get(id); batch.set(ref, x); } else batch.delete(ref);
+    }
+    await batch.commit();
+    const now = getSync();
+    if (now?.uid === st.uid) {
+      for (const id of ids) if (now.sp?.[id] === st.sp[id]) delete now.sp[id];
+      setSync(now);
+    }
+    sent = true; sprayErr = '';
+  } catch (e) {
+    sprayErr = e.code === 'resource-exhausted' ? '今日の無料枠を使い切りました。記録はこの端末に残っていて、枠が戻ると送ります。' : '防除歴を共有の保存場所に送れませんでした。記録はこの端末に残っています。';
+  } finally { sendingSprays = false; }
+  if (sent) flushSprays(); else renderSync();
+}
 let sending = false;
 async function flush() {
   renderSync();
@@ -1078,6 +1422,9 @@ async function flush() {
 }
 function renderSync() {
   if (!FIREBASE) return;
+  $('bSync').classList.toggle('bad', !!sprayErr);
+  $('bSync').textContent = sprayErr || (user ? !sprayReady ? '共有の保存場所を確認しています…' : Object.keys(getSync()?.sp ?? {}).length ? '未送信の記録があります。つながると自動で送ります。' : '共有の保存場所と同じ内容です。'
+    : getSync() ? '記録はこの端末に保存しています。ログインとつながると共有の保存場所にも送ります。' : '記録はこの端末だけに保存されています。「圃場登録」の「どの端末でも同じ圃場を出す」からログインすると、ほかの端末でも同じ記録が出ます。');
   const st = getSync(), n = st ? Object.keys(st.pending).length + (st.cal ? 1 : 0) : 0;
   $('syncBox').hidden = $('syncLine').hidden = false;
   $('loginForm').hidden = !!user; $('loggedIn').hidden = !user;
@@ -1104,13 +1451,13 @@ $('forgot').onclick = async () => {
   catch { $('loginErr').textContent = 'メールを送れませんでした。アドレスと接続を確認してください。'; }
 };
 $('logout').onclick = () => fb.signOut(fb.auth);
-addEventListener('online', () => { if (getSync() && FIREBASE) startSync().then(flush, () => {}); });
+addEventListener('online', () => { if (getSync() && FIREBASE) startSync().then(() => { flush(); flushSprays(); }, () => {}); });
 
 // ---- 新しい版への切り替え ----
 // GitHub Pagesの控えは10分残り、iPhoneはアプリを開き直しても前の画面をそのまま出すことがある。
 // 開いたときと画面に戻ったときに最新のHTMLと比べ、違えば読み直す。入力の途中なら読み直さず、ボタンで知らせる。
 const RELOADED = 'saibai:reloaded'; // {id: 新しい版の印, n: 試した回数}。同じ版で読み直しを繰り返さないため
-const typing = () => !!draft || sending || !!$('pass').value || ['q', 'nq', 'calArea'].some(id => $(id).value) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+const typing = () => !!draft || !!log || sending || sendingSprays || !!$('pass').value || ['q', 'nq', 'calArea'].some(id => $(id).value) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
 let checkedAt = 0, checking = false;
 function switchTo(id) {
   let done = null;
@@ -1136,7 +1483,7 @@ async function checkVersion() {
     if (!typing()) { switchTo(h); return; }
     $('fresh').hidden = false;
     $('freshGo').onclick = () => {
-      if (draft?.dirty && !confirm('保存していない変更があります。破棄して新しい版にしますか？')) return;
+      if ((draft?.dirty || log?.dirty) && !confirm('保存していない変更があります。破棄して新しい版にしますか？')) return;
       if (!switchTo(h)) $('fresh').hidden = true;
     };
   } catch {} finally { checking = false; } // 圏外などでは今の版のまま使う
@@ -1157,8 +1504,9 @@ addEventListener('pageshow', e => { if (e.persisted) comeBack(); });
 if (/^\?v=\d+$/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
 let timer;
 function toast(s) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(timer); timer = setTimeout(() => { $('toast').hidden = true; }, 6000); }
-addEventListener('storage', e => { if (e.key === DATA && !draft) { fields = loadFields(); render(); } if (e.key === SYNC) renderSync(); });
+addEventListener('storage', e => { if (e.key === DATA && !draft) { fields = loadFields(); render(); } if (e.key === SPRAYS) { sprays = loadSprays(); renderSprays(); } if (e.key === SYNC) renderSync(); });
 fields = loadFields();
+sprays = loadSprays();
 startMap();
 render();
 showTab(location.hash.slice(1));
