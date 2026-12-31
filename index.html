@@ -119,7 +119,7 @@ a{color:inherit}
 #bForm{border:1.5px solid var(--line);border-radius:10px;padding:14px;margin:0 0 20px}
 #bForm h3{font-size:18px;margin:0 0 12px}#bForm fieldset{border:0;border-top:1px solid var(--line);margin:0 0 4px;padding:10px 0 0}
 #bForm legend{font-weight:700;padding:0 8px 0 0}
-#bForm input[type=date]{max-width:220px}
+#bForm .row label{flex:0 1 220px;margin:0;align-content:start}
 .checks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .checks label{display:flex;align-items:center;gap:8px;margin:0;min-height:44px;padding:6px 14px 6px 10px;border:1.5px solid var(--faint);border-radius:10px;color:var(--ink);font-size:16px;cursor:pointer;overflow-wrap:anywhere}
 .checks label:has(:checked){border-color:var(--accent);background:var(--hover);font-weight:700}
@@ -143,7 +143,7 @@ a{color:inherit}
 #bTable .rec{border-top:1px solid var(--line)}#bTable .rec:last-child{border-bottom:1px solid var(--line)}
 #bTable .fold{width:100%;display:grid;grid-template-columns:1.2em 100px minmax(0,2fr) minmax(0,3fr) 64px;gap:0 12px;align-items:center;text-align:left;background:none;color:inherit;border-radius:0;padding:6px 4px;font-weight:400;line-height:1.4}
 #bTable .fold:hover{background:var(--hover)}#bTable .fold::before{content:'▶\FE0E';font-size:12px;color:var(--ink2);text-align:center}#bTable .fold[aria-expanded=true]::before{content:'▼\FE0E'}
-#bTable .fold span{overflow-wrap:anywhere}#bTable .fold .g{font-size:14px;color:var(--ink2)}#bTable .fold .c{font-size:14px;text-align:right}
+#bTable .fold span{overflow-wrap:anywhere}#bTable .fold .g{font-size:14px;color:var(--ink2)}#bTable .fold .c{font-size:14px;text-align:right}#bTable .fold .c b{display:block}#bTable .open p{margin:8px 10px 0}
 #bTable .open{padding:0 0 12px 1.6em}#bTable .open>button{min-height:36px;padding:2px 14px;font-size:14px;margin-left:10px}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 8px}.bar p{margin:0}.bar button{white-space:nowrap;min-height:36px;padding:2px 14px;font-size:14px}
 #bSum{display:block}.dist{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:0 10px;margin-bottom:8px}.dist>b{font-size:14px;line-height:44px;color:var(--ink2)}.dist>div{display:flex;flex-wrap:wrap;gap:8px}
@@ -277,7 +277,8 @@ a{color:inherit}
   <div class="head"><h2>防除歴</h2><button type="button" id="bAdd">防除を記録</button></div>
   <form id="bForm" hidden novalidate>
     <h3 id="bTitle"></h3>
-    <label>日付<input id="bDate" type="date" required></label>
+    <div class="row"><label>日付<input id="bDate" type="date" required></label>
+    <label>使用農薬量（L）<input id="bLiters" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="例：300"><span>薄めた後の散布液の合計</span></label></div>
     <fieldset><legend>畑</legend><div class="checks" id="bFields"></div></fieldset>
     <p class="note" id="bData" role="status"></p>
     <div id="bKinds"></div>
@@ -1025,7 +1026,7 @@ $('kYear').onchange = $('kMonth').onchange = () => {
 }
 
 // ---- 防除歴 ----
-// 1件 = 1回の防除 {id, date, fields: [{id, name}], items: [農薬], memo, createdAt, updatedAt}
+// 1件 = 1回の防除 {id, date, liters: 薄めた後の散布液の合計L（未入力はnull）, fields: [{id, name}], items: [農薬], memo, createdAt, updatedAt}
 // 農薬 {kind, name, own, ing, rate, reg, pest, phi, phiNote, times, timesNote}。登録内容（reg, phi, times）は記録した時点の値を残す。own=本人の手入力
 const SPRAYS = 'saibai:sprays';
 const LOG_KINDS = ['殺菌剤', '殺虫剤', '展着剤', 'バイオスティミュラント'];
@@ -1035,7 +1036,7 @@ function cleanSpray(x) {
   if (!x || !/^\d{4}-\d{2}-\d{2}$/.test(x.date) || !Array.isArray(x.items)) return null;
   const now = new Date().toISOString();
   return {
-    id: text(x.id, 60) || newId(), date: x.date,
+    id: text(x.id, 60) || newId(), date: x.date, liters: x.liters > 0 && x.liters < 1e6 ? Number(x.liters) : null,
     fields: (Array.isArray(x.fields) ? x.fields : []).map(f => ({id: text(f?.id, 60), name: text(f?.name, 60)})),
     items: x.items.filter(i => i && LOG_KINDS.includes(i.kind) && i.name).map(i => ({
       kind: i.kind, name: text(i.name, 80), own: !!i.own, ing: text(i.ing, 300), rate: text(i.rate, 60), reg: text(i.reg, 60), pest: text(i.pest, 60),
@@ -1113,7 +1114,7 @@ function openLog(x) {
   log = {id: x?.id ?? null, items: x ? x.items.map(i => ({...i})) : [], dirty: false};
   $('bTitle').textContent = x ? '記録を編集' : '防除を記録';
   $('bDate').value = x?.date ?? today();
-  $('bMemo').value = x?.memo ?? '';
+  $('bMemo').value = x?.memo ?? ''; $('bLiters').value = x?.liters ?? '';
   $('bErr').textContent = '';
   $('bDel').hidden = !x;
   // 削除済みの圃場も、その記録に入っていれば選べるまま残す
@@ -1215,11 +1216,12 @@ $('bForm').onsubmit = e => {
   e.preventDefault();
   const picked = [...$('bFields').querySelectorAll('input:not(#bAll):checked')].map(c => ({id: c.value, name: c.dataset.name}));
   const left = LOG_KINDS.map((k, n) => $('bq' + n).value.trim()).find(Boolean);
-  const err = !$('bDate').value ? '日付を入れてください。' : !picked.length ? '畑を1つ以上選んでください。' : left ? `「${left}」がまだ追加されていません。候補から選ぶか、入力を消してください。` : !log.items.length ? '農薬を1つ以上選んでください。' : '';
+  const amount = $('bLiters').value.normalize('NFKC').replace(/[,\s]|L$|リットル$/gi, ''), liters = amount ? Number(amount) : null;
+  const err = !$('bDate').value ? '日付を入れてください。' : amount && !(liters > 0 && liters < 1e6) ? '使用農薬量は、300のように数字で入れてください。' : !picked.length ? '畑を1つ以上選んでください。' : left ? `「${left}」がまだ追加されていません。候補から選ぶか、入力を消してください。` : !log.items.length ? '農薬を1つ以上選んでください。' : '';
   $('bErr').textContent = err;
   if (err) return;
   const old = sprays.find(x => x.id === log.id), now = new Date().toISOString();
-  const x = cleanSpray({id: log.id, date: $('bDate').value, fields: picked, items: log.items, memo: $('bMemo').value.trim(), createdAt: old?.createdAt, updatedAt: old && old.updatedAt >= now ? new Date(Date.parse(old.updatedAt) + 1).toISOString() : now});
+  const x = cleanSpray({id: log.id, date: $('bDate').value, liters, fields: picked, items: log.items, memo: $('bMemo').value.trim(), createdAt: old?.createdAt, updatedAt: old && old.updatedAt >= now ? new Date(Date.parse(old.updatedAt) + 1).toISOString() : now});
   if (!x) { $('bErr').textContent = '日付を確認してください。'; return; }
   if (!commitSprays([...sprays.filter(y => y.id !== x.id), x])) return;
   if ($('bYear').value) $('bYear').value = x.date.slice(0, 4);
@@ -1232,6 +1234,7 @@ function nth(x, i) {
   const same = sprays.filter(y => y.date.slice(0, 4) === x.date.slice(0, 4) && y.items.some(j => j.kind === i.kind && j.name === i.name) && (y.date < x.date || (y.date === x.date && y.createdAt <= x.createdAt)));
   return x.fields.map(f => same.filter(y => y.fields.some(g => g.id === f.id)).length);
 }
+const litersText = x => x.liters.toLocaleString('ja-JP', {maximumFractionDigits: 2}) + 'L';
 let bField = ''; // 選んでいる圃場のid。空ならすべて
 const opened = new Set(); // 開いている記録のid
 function renderSprays() {
@@ -1277,6 +1280,7 @@ function renderSprays() {
     });
     const alert = rows.some(t => [...t.querySelectorAll('em')].some(e => e.dataset.warn)), open = opened.has(x.id);
     const names = el('span', items.map(i => i.name).join('、')), end = el('span', bField ? `${list.length - at}回目` : ''), line = el('button', '', el('b', slash(x.date)), el('span', x.fields.map(fieldName).join('、') || '－'), names, end);
+    if (x.liters) end.append(el('b', litersText(x)));
     if (alert) end.append(el('em', '注意あり'));
     names.className = 'g'; end.className = 'c'; line.type = 'button'; line.className = 'fold'; line.id = 'rec-' + x.id; line.setAttribute('aria-expanded', open);
     line.onclick = () => { if (!opened.delete(x.id)) opened.add(x.id); renderSprays(); $('rec-' + x.id)?.focus({preventScroll: true}); };
@@ -1286,6 +1290,7 @@ function renderSprays() {
       if (x.memo) { const m = el('td', x.memo); m.colSpan = 5; m.className = 'memo'; rows.push(el('tr', '', m)); }
       const b = el('button', '編集'), body = el('div', '', el('table', '', el('thead', '', el('tr', '', ...heads.map(h => { const t = el('th', h); t.scope = 'col'; return t; }))), el('tbody', '', ...rows)), b);
       b.type = 'button'; b.className = 'ghost'; b.setAttribute('aria-label', `${slash(x.date)}の記録を編集`); b.onclick = () => openLog(x);
+      if (x.liters) body.prepend(el('p', `使用農薬量 ${litersText(x)}（薄めた後の散布液の合計）`));
       body.className = 'open'; rec.append(body);
     }
     return rec;
