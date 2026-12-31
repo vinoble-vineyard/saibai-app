@@ -69,8 +69,8 @@ a{color:inherit}
 .tabs{display:flex;gap:4px}
 .tabs button{background:none;color:inherit;border-radius:0;border-bottom:3px solid transparent;padding:8px 12px}
 .tabs button[aria-selected=true]{border-color:var(--accent)}
-#paneN,#paneK,#paneB{grid-column:1/-1;grid-row:2/-1;overflow-y:auto;padding:16px}
-#paneN>div,#paneK>div,#paneB>div{max-width:1180px;margin:0 auto}
+#paneN,#paneK,#paneB,#paneC{grid-column:1/-1;grid-row:2/-1;overflow-y:auto;padding:16px}
+#paneN>div,#paneK>div,#paneB>div,#paneC>div{max-width:1180px;margin:0 auto}
 .nq{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:0 12px}
 .kinds{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
 .wx{container-type:inline-size;overflow-x:auto;margin:0 0 12px;border-bottom:1px solid var(--line)}
@@ -116,10 +116,10 @@ a{color:inherit}
 #nList li{padding:8px 0;border-top:1px dashed var(--line);overflow-wrap:anywhere}
 #nList .only{color:var(--bad);font-weight:700}
 #nList li b,#nList li small{display:block}
-#bForm{border:1.5px solid var(--line);border-radius:10px;padding:14px;margin:0 0 20px}
-#bForm h3{font-size:18px;margin:0 0 12px}#bForm fieldset{border:0;border-top:1px solid var(--line);margin:0 0 4px;padding:10px 0 0}
-#bForm legend{font-weight:700;padding:0 8px 0 0}
-#bForm .row label{flex:0 1 220px;margin:0;align-content:start}
+.form{border:1.5px solid var(--line);border-radius:10px;padding:14px;margin:0 0 20px}
+.form h3{font-size:18px;margin:0 0 12px}.form fieldset{border:0;border-top:1px solid var(--line);margin:0 0 4px;padding:10px 0 0}
+.form legend{font-weight:700;padding:0 8px 0 0}
+.form .row label{flex:0 1 220px;margin:0;align-content:start}
 .checks{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .checks label{display:flex;align-items:center;gap:8px;margin:0;min-height:44px;padding:6px 14px 6px 10px;border:1.5px solid var(--faint);border-radius:10px;color:var(--ink);font-size:16px;cursor:pointer;overflow-wrap:anywhere}
 .checks label:has(:checked){border-color:var(--accent);background:var(--hover);font-weight:700}
@@ -134,28 +134,36 @@ a{color:inherit}
 .drug .in{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 12px;align-items:start}
 .drug .in>div{font-size:14px;color:var(--ink2);margin-bottom:12px;overflow-wrap:anywhere}.drug .in>div b{display:block;font-size:16px;color:var(--ink)}
 .drug ul{padding-left:18px;margin:0;font-size:14px}.drug li small{display:block}
-.drug em,#bTable em{font-style:normal;font-size:12px;font-weight:700;color:var(--bad);display:block}
-#bTable{margin:0 0 16px}#bTable table{width:100%;border-collapse:collapse}
-#bTable th,#bTable td{text-align:left;vertical-align:top;padding:9px 10px;overflow-wrap:anywhere;border-top:1px solid var(--line)}
-#bTable thead th{font-size:13px;color:var(--ink2);border:0;white-space:nowrap}
-#bTable tbody tr+tr td.i{border-top:1px dashed var(--line)}
-#bTable small{display:block;font-size:12px;color:var(--ink2)}
-#bTable .rec{border-top:1px solid var(--line)}#bTable .rec:last-child{border-bottom:1px solid var(--line)}
-#bTable .fold{width:100%;display:grid;grid-template-columns:1.2em 100px minmax(0,2fr) minmax(0,3fr) 64px;gap:0 12px;align-items:center;text-align:left;background:none;color:inherit;border-radius:0;padding:6px 4px;font-weight:400;line-height:1.4}
-#bTable .fold:hover{background:var(--hover)}#bTable .fold::before{content:'▶\FE0E';font-size:12px;color:var(--ink2);text-align:center}#bTable .fold[aria-expanded=true]::before{content:'▼\FE0E'}
-#bTable .fold span{overflow-wrap:anywhere}#bTable .fold .g{font-size:14px;color:var(--ink2)}#bTable .fold .c{font-size:14px;text-align:right}#bTable .fold .c b{display:block}#bTable .open p{margin:8px 10px 0}
-#bTable .open{padding:0 0 12px 1.6em}#bTable .open>button{min-height:36px;padding:2px 14px;font-size:14px;margin-left:10px}
+.drug em,.log em{font-style:normal;font-size:12px;font-weight:700;color:var(--bad);display:block}
+.log{margin:0 0 16px}.log table{width:100%;border-collapse:collapse}
+.log th,.log td{text-align:left;vertical-align:top;padding:9px 10px;overflow-wrap:anywhere;border-top:1px solid var(--line)}
+.log thead th{font-size:13px;color:var(--ink2);border:0;white-space:nowrap}
+.log tbody tr+tr td.i{border-top:1px dashed var(--line)}
+.log small{display:block;font-size:12px;color:var(--ink2)}
+.log .rec{border-top:1px solid var(--line)}.log .rec:last-child{border-bottom:1px solid var(--line)}
+.log .fold{width:100%;display:grid;grid-template-columns:1.2em 100px minmax(0,2fr) minmax(0,3fr) 64px;gap:0 12px;align-items:center;text-align:left;background:none;color:inherit;border-radius:0;padding:6px 4px;font-weight:400;line-height:1.4}
+.log .fold:hover{background:var(--hover)}.log .fold::before{content:'▶\FE0E';font-size:12px;color:var(--ink2);text-align:center}.log .fold[aria-expanded=true]::before{content:'▼\FE0E'}
+.log .fold span{overflow-wrap:anywhere}.log .fold .g{font-size:14px;color:var(--ink2)}.log .fold .c{font-size:14px;text-align:right}.log .fold .c b{display:block}.log .open p{margin:8px 10px 0}
+.log .open{padding:0 0 12px 1.6em}.log .open>button{min-height:36px;padding:2px 14px;font-size:14px;margin-left:10px}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:0 0 8px}.bar p{margin:0}.bar button{white-space:nowrap;min-height:36px;padding:2px 14px;font-size:14px}
 #bSum{display:block}.dist{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:0 10px;margin-bottom:8px}.dist>b{font-size:14px;line-height:44px;color:var(--ink2)}.dist>div{display:flex;flex-wrap:wrap;gap:8px}
 #bFields{display:block}#bFields>label{width:max-content;margin-bottom:8px}
 #bSum button b{margin-left:6px;font-variant-numeric:tabular-nums}
-#bTable .memo{padding-top:0;border:0;font-size:14px;color:var(--ink2);white-space:pre-line}
+#paneC h3{font-size:18px;margin:20px 0 8px}#paneC .form h3{margin:0 0 12px}
+.sums{display:flex;flex-wrap:wrap;gap:8px 36px;margin:0 0 12px}.sums div{font-size:14px;color:var(--ink2)}.sums b{display:block;font-size:30px;line-height:1.2;font-weight:900;color:var(--ink);font-variant-numeric:tabular-nums}
+.need{background:var(--hover);border-radius:10px;padding:10px 12px;margin:0 0 12px}.need p{margin:0 0 8px}.need .kinds{margin:0}
+#cTable .fold{grid-template-columns:1.2em 100px minmax(0,2fr) minmax(0,3fr) 120px}#cBuys .fold{grid-template-columns:1.2em 100px minmax(0,3fr) minmax(0,3fr) 100px}
+#paneC .log td,#paneC .log .c{font-variant-numeric:tabular-nums}
+.pack{display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px}
+.log .memo{padding-top:0;border:0;font-size:14px;color:var(--ink2);white-space:pre-line}
 @media(max-width:800px){.tabs{width:100%;gap:2px}.tabs button{flex:1;padding:8px 2px;white-space:nowrap}.drug .in{grid-template-columns:repeat(2,minmax(0,1fr))}
-#bTable .fold{grid-template-columns:1.2em auto minmax(0,1fr) auto;gap:0 8px}#bTable .fold .g{grid-column:2/-1;grid-row:2}#bTable .open{padding-left:8px}#bTable .open>button{margin-left:0}
-#bTable table,#bTable tbody{display:block}#bTable thead{display:none}
-#bTable tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;margin-bottom:8px}
-#bTable td{border:0!important;padding:0}#bTable td::before{content:attr(data-l);display:block;font-size:12px;color:var(--ink2);font-weight:400}#bTable .memo::before{content:none}
-#bTable .n,#bTable .memo{grid-column:1/-1}#bTable .n{font-size:17px;border-top:1px dashed var(--line)!important;padding-top:8px}}
+.log .fold{grid-template-columns:1.2em auto minmax(0,1fr) auto;gap:0 8px}.log .fold .g{grid-column:2/-1;grid-row:2}.log .open{padding-left:8px}.log .open>button{margin-left:0}
+.log table,.log tbody{display:block}.log thead{display:none}
+.log tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 12px;margin-bottom:8px}
+.log td{border:0!important;padding:0}.log td::before{content:attr(data-l);display:block;font-size:12px;color:var(--ink2);font-weight:400}.log .memo::before{content:none}
+.log .n,.log .memo{grid-column:1/-1}.log .n{font-size:17px;border-top:1px dashed var(--line)!important;padding-top:8px}}
+@media(max-width:800px){#cTable .fold,#cBuys .fold{grid-template-columns:1.2em auto minmax(0,1fr) auto}}
+@media(max-width:370px){.tabs button{font-size:13px}}
 @media(max-width:1000px){#nList summary{flex-wrap:wrap}#nList summary>span{flex:1 1 calc(100% - 40px)}#nList .sum,#nList .sum.cu{flex:1 1 100%;margin-left:24px;grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:800px){.nq{grid-template-columns:minmax(0,1fr)}body{grid-template:auto minmax(0,46dvh) minmax(0,1fr)/minmax(0,1fr)}main{grid-row:2}aside{grid-row:3;border-right:0;border-top:1px solid var(--line)}header{padding:8px 12px}h1{font-size:17px}#search button{padding:8px 12px}}
 </style>
@@ -168,6 +176,7 @@ a{color:inherit}
     <button type="button" role="tab" id="tabN" aria-controls="paneN">農薬検索</button>
     <button type="button" role="tab" id="tabK" aria-controls="paneK">気象情報</button>
     <button type="button" role="tab" id="tabB" aria-controls="paneB">防除歴</button>
+    <button type="button" role="tab" id="tabC" aria-controls="paneC">農薬原価</button>
   </div>
   <form id="search">
     <input id="q" aria-label="場所を探す" placeholder="住所・地名、緯度経度、Google MapのURL" autocomplete="off">
@@ -275,7 +284,7 @@ a{color:inherit}
 </div></section>
 <section id="paneB" role="tabpanel" aria-labelledby="tabB" hidden><div>
   <div class="head"><h2>防除歴</h2><button type="button" id="bAdd">防除を記録</button></div>
-  <form id="bForm" hidden novalidate>
+  <form id="bForm" class="form" hidden novalidate>
     <h3 id="bTitle"></h3>
     <div class="row"><label>日付<input id="bDate" type="date" required></label>
     <label>使用農薬量（L）<input id="bLiters" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="例：300"><span>薄めた後の散布液の合計</span></label></div>
@@ -289,9 +298,39 @@ a{color:inherit}
   <div class="mon" id="bFilter"><select id="bYear" aria-label="年"></select><select id="bKind" aria-label="農薬の種類"></select></div>
   <div class="kinds" id="bSum" role="group" aria-label="圃場ごとの通算の防除回数"></div>
   <div class="bar"><p class="note" id="bCount" role="status"></p><button type="button" class="ghost" id="bFold"></button></div>
-  <div id="bTable"></div>
+  <div id="bTable" class="log"></div>
   <p class="note">収穫前日数と使用回数は、記録したときの農薬登録の内容です。「今年○回目」は、同じ農薬名をその畑に1～12月に記録した回数です。同じ成分を含むほかの農薬の回数は合計していません。使う前に、必ず製品のラベルを確認してください。</p>
   <p class="note" id="bSync"></p>
+</div></section>
+<section id="paneC" role="tabpanel" aria-labelledby="tabC" hidden><div>
+  <div class="head"><h2>農薬原価</h2><button type="button" id="cAdd">仕入れを入力</button></div>
+  <form id="cForm" class="form" hidden novalidate>
+    <h3 id="cTitle"></h3>
+    <label for="cName">農薬名</label>
+    <div class="find"><input id="cName" type="search" autocomplete="off" maxlength="80" placeholder="押して選ぶ（名前・成分でも探せます）"><ul id="cHits" hidden></ul></div>
+    <div class="row"><label>仕入れた日<input id="cDate" type="date"></label>
+    <label>1つの内容量<span class="pack"><input id="cSize" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="例：500"><select id="cUnit" aria-label="内容量の単位"><option value="">単位</option><option>g</option><option>kg</option><option>mL</option><option>L</option></select></span></label>
+    <label>1つの値段（円・税込）<input id="cPrice" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="例：3200"></label>
+    <label>数<input id="cCount" inputmode="numeric" autocomplete="off" maxlength="6"></label></div>
+    <p class="note" id="cPer" role="status"></p>
+    <label>メモ<textarea id="cMemo" rows="2" maxlength="2000" placeholder="例：購入先"></textarea></label>
+    <p id="cErr" class="bad" role="alert"></p>
+    <div class="row"><button>保存</button><button type="button" class="ghost" id="cCancel">やめる</button><button type="button" class="ghost bad" id="cDel">この仕入れを削除</button></div>
+  </form>
+  <div class="mon"><select id="cYear" aria-label="年"></select></div>
+  <div class="sums" id="cSums"></div>
+  <p class="note" id="cNote" role="status"></p>
+  <div class="need" id="cNeed" hidden><p class="note">防除歴で使っていて、仕入れ値がまだない農薬です。押すと入力できます。</p><div class="kinds"></div></div>
+  <div id="cUsed">
+    <h3>畑ごとの原価</h3>
+    <div id="cFields" class="log"></div>
+    <h3>防除1回ごとの原価</h3>
+    <div id="cTable" class="log"></div>
+  </div>
+  <h3>仕入れの記録</h3>
+  <div id="cBuys" class="log"></div>
+  <p class="note">使った量は、防除歴の「使用農薬量（L）」を使用濃度の倍率で割って出します。単価は、防除の日までに仕入れた中でいちばん新しいものを使います。複数の畑をまとめた防除は、畑の面積の割合で分けます。</p>
+  <p class="note" id="cSync"></p>
 </div></section>
 <div id="fresh" role="status" hidden><span>アプリの新しい版があります。</span><button type="button" id="freshGo">更新する</button></div>
 <div id="toast" role="status" hidden></div>
@@ -624,13 +663,13 @@ $('editView').onsubmit = e => {
   closeEditor();
   toast(`「${f.name}」を保存しました（${inA(real(f.area))}）。`);
 };
-addEventListener('beforeunload', e => { if (draft?.dirty || log?.dirty) e.preventDefault(); });
+addEventListener('beforeunload', e => { if (draft?.dirty || log?.dirty || buying?.dirty) e.preventDefault(); });
 
 // ---- 取り込み・バックアップ ----
 $('backup').onclick = () => {
   const d = new Date(), day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-');
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([JSON.stringify({version: 1, cal, fields, sprays}, null, 1)], {type: 'application/json'}));
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({version: 1, cal, fields, sprays, buys}, null, 1)], {type: 'application/json'}));
   a.download = `hojo-backup-${day}.json`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 60000);
@@ -662,7 +701,8 @@ $('file').onchange = async () => {
     if (!Array.isArray(raw)) throw new Error();
     const got = raw.map(cleanField).filter(Boolean);
     const logs = kml || !Array.isArray(data.sprays) ? [] : data.sprays.map(cleanSpray).filter(Boolean);
-    if (!got.length && !logs.length) return toast('ファイルに区画（多角形）がありませんでした。');
+    const bought = kml || !Array.isArray(data.buys) ? [] : data.buys.map(cleanBuy).filter(Boolean);
+    if (!got.length && !logs.length && !bought.length) return toast('ファイルに区画（多角形）がありませんでした。');
     const next = [...fields];
     let added = 0, updated = 0;
     for (const f of got) {
@@ -673,11 +713,15 @@ $('file').onchange = async () => {
       next.push(f); added++;
     }
     if (!commit(next, cal || cleanCal(data.cal))) return;
-    const all = new Map(sprays.map(x => [x.id, x]));
-    let put = 0;
-    for (const x of logs) if (!all.has(x.id) || all.get(x.id).updatedAt < x.updatedAt) { all.set(x.id, x); put++; }
-    if (put && !commitSprays([...all.values()])) return;
-    fit(got); toast(`${added}か所を追加、${updated}か所を更新しました。${put ? `防除歴は${put}件を取り込みました。` : ''}`);
+    const merge = (b, list) => {
+      const all = new Map(b.list.map(x => [x.id, x]));
+      let n = 0;
+      for (const x of list) if (!all.has(x.id) || all.get(x.id).updatedAt < x.updatedAt) { all.set(x.id, x); n++; }
+      return n && !commitBook(b, [...all.values()]) ? -1 : n;
+    };
+    const put = merge(SPRAY, logs), putBuys = merge(BUY, bought);
+    if (put < 0 || putBuys < 0) return;
+    fit(got); toast(`${added}か所を追加、${updated}か所を更新しました。${put ? `防除歴は${put}件を取り込みました。` : ''}${putBuys ? `農薬の仕入れは${putBuys}件を取り込みました。` : ''}`);
   } catch { toast('ファイルを読めませんでした。バックアップ（.json）かKML（.kml）を選んでください。'); }
 };
 
@@ -1028,10 +1072,20 @@ $('kYear').onchange = $('kMonth').onchange = () => {
 // ---- 防除歴 ----
 // 1件 = 1回の防除 {id, date, liters: 薄めた後の散布液の合計L（未入力はnull）, fields: [{id, name}], items: [農薬], memo, createdAt, updatedAt}
 // 農薬 {kind, name, own, ing, rate, reg, pest, phi, phiNote, times, timesNote}。登録内容（reg, phi, times）は記録した時点の値を残す。own=本人の手入力
-const SPRAYS = 'saibai:sprays';
+const SPRAYS = 'saibai:sprays', BUYS = 'saibai:buys';
 const LOG_KINDS = ['殺菌剤', '殺虫剤', '展着剤', 'バイオスティミュラント'];
-let sprays = [];
+let sprays = [], buys = [];
 let log = null; // 入力中の記録 {id, items, dirty}
+// 農薬の仕入れ {id, date, name, size: 1つの内容量, unit, price: 1つの値段（円・税込）, count: 数, memo, createdAt, updatedAt}
+const UNITS = {g: ['g', 1], kg: ['g', 1000], mL: ['mL', 1], L: ['mL', 1000]};
+function cleanBuy(x) {
+  if (!x || !/^\d{4}-\d{2}-\d{2}$/.test(x.date) || !x.name || !Object.hasOwn(UNITS, x.unit) || !(x.size > 0 && x.size < 1e7) || x.price == null || !(x.price >= 0 && x.price < 1e9)) return null;
+  const now = new Date().toISOString();
+  return {
+    id: text(x.id, 60) || newId(), date: x.date, name: text(x.name, 80), size: Number(x.size), unit: x.unit, price: Number(x.price),
+    count: x.count >= 1 && x.count < 1e6 ? Math.floor(x.count) : 1, memo: text(x.memo, 2000), createdAt: text(x.createdAt, 40) || now, updatedAt: text(x.updatedAt, 40) || now
+  };
+}
 function cleanSpray(x) {
   if (!x || !/^\d{4}-\d{2}-\d{2}$/.test(x.date) || !Array.isArray(x.items)) return null;
   const now = new Date().toISOString();
@@ -1044,31 +1098,39 @@ function cleanSpray(x) {
     memo: text(x.memo, 2000), createdAt: text(x.createdAt, 40) || now, updatedAt: text(x.updatedAt, 40) || now
   };
 }
-function loadSprays() {
-  const raw = read(SPRAYS);
+// 日付のある記録の保存と同期。防除歴と農薬の仕入れで共用する。key=バックアップ、localStorage、Firestoreの中の名前、mark=SYNCの中の印の名前
+const makeBook = b => ({list: [], err: '', ready: false, sending: false, ...b});
+const SPRAY = makeBook({at: SPRAYS, key: 'sprays', mark: 'sp', label: '防除歴', line: 'bSync', clean: cleanSpray});
+const BUY = makeBook({at: BUYS, key: 'buys', mark: 'by', label: '農薬の仕入れ', line: 'cSync', clean: cleanBuy});
+const BOOKS = [SPRAY, BUY];
+function setBook(b, list) { b.list = list; if (b === SPRAY) sprays = list; else buys = list; }
+function loadBook(b) {
+  const raw = read(b.at);
   if (!raw) return [];
-  try { return JSON.parse(raw).sprays.map(cleanSpray).filter(Boolean); }
-  catch { write(SPRAYS + ':broken', raw); toast('防除歴を読めませんでした。元のデータは別に残してあります。'); return []; }
+  try { return JSON.parse(raw)[b.key].map(b.clean).filter(Boolean); }
+  catch { write(b.at + ':broken', raw); toast(`${b.label}を読めませんでした。元のデータは別に残してあります。`); return []; }
 }
-function writeSprays(next) {
-  next.sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : a.createdAt < b.createdAt ? 1 : -1);
-  if (!write(SPRAYS, JSON.stringify({version: 1, sprays: next}))) { toast('防除歴を保存できませんでした。ブラウザの保存容量や、プライベートブラウズになっていないかを確認してください。'); return false; }
-  sprays = next;
+function writeBook(b, next) {
+  next.sort((x, y) => x.date < y.date ? 1 : x.date > y.date ? -1 : x.createdAt < y.createdAt ? 1 : -1);
+  if (!write(b.at, JSON.stringify({version: 1, [b.key]: next}))) { toast(`${b.label}を保存できませんでした。ブラウザの保存容量や、プライベートブラウズになっていないかを確認してください。`); return false; }
+  setBook(b, next);
   return true;
 }
-function commitSprays(next) {
-  const st = getSync(), old = new Map(sprays.map(x => [x.id, JSON.stringify(x)])), now = new Set(next.map(x => x.id));
-  if (st) unsent(st);
-  if (!writeSprays(next)) return false;
+function commitBook(b, next) {
+  const st = getSync(), old = new Map(b.list.map(x => [x.id, JSON.stringify(x)])), now = new Set(next.map(x => x.id));
+  if (st) unsent(b, st);
+  if (!writeBook(b, next)) return false;
   if (st) {
-    for (const x of next) if (old.get(x.id) !== JSON.stringify(x)) st.sp[x.id] = newId();
-    for (const id of old.keys()) if (!now.has(id)) st.sp[id] = newId();
+    for (const x of next) if (old.get(x.id) !== JSON.stringify(x)) st[b.mark][x.id] = newId();
+    for (const id of old.keys()) if (!now.has(id)) st[b.mark][id] = newId();
     setSync(st);
   }
-  renderSprays();
-  flushSprays();
+  renderBooks();
+  flushBook(b);
   return true;
 }
+const commitSprays = next => commitBook(SPRAY, next);
+const renderBooks = () => { renderSprays(); renderCost(); };
 const fieldName = f => fields.find(x => x.id === f.id)?.name ?? f.name;
 // 圃場を地区ごとの行に分ける。本人の決めた分け方で、圃場名から判断する（ワイナリーA～E=四拾貫町、高茂1～3=高茂町、それ以外=大田幸町）
 const DISTRICTS = ['四拾貫町', '高茂町', '大田幸町'];
@@ -1172,8 +1234,8 @@ function renderKinds() {
   LOG_KINDS.forEach(renderKind);
 }
 // 一覧の外を押したら閉じる
-document.addEventListener('pointerdown', e => { for (const u of document.querySelectorAll('#bKinds .find ul')) if (!u.parentElement.contains(e.target)) u.hidden = true; });
-document.addEventListener('focusin', e => { for (const u of document.querySelectorAll('#bKinds .find ul')) if (!u.parentElement.contains(e.target)) u.hidden = true; });
+document.addEventListener('pointerdown', e => { for (const u of document.querySelectorAll('.find ul')) if (!u.parentElement.contains(e.target)) u.hidden = true; });
+document.addEventListener('focusin', e => { for (const u of document.querySelectorAll('.find ul')) if (!u.parentElement.contains(e.target)) u.hidden = true; });
 function renderKind(k) {
   $('bc' + LOG_KINDS.indexOf(k)).replaceChildren(...log.items.filter(i => i.kind === k).map(i => {
     const x = drugOf(i), off = el('button', '外す'); off.type = 'button'; off.className = 'ghost'; off.setAttribute('aria-label', `${i.name}を外す`);
@@ -1298,15 +1360,189 @@ function renderSprays() {
 }
 for (const id of ['bYear', 'bKind']) $(id).onchange = renderSprays;
 
-const TABS = {hojo: 'tabF', nouyaku: 'tabN', kisho: 'tabK', boujo: 'tabB'};
+// ---- 農薬原価 ----
+const yen = n => Math.round(n).toLocaleString('ja-JP') + '円';
+const numText = (n, d = 1) => n.toLocaleString('ja-JP', {maximumFractionDigits: d});
+const amountText = (n, u) => n >= 1000 ? numText(n / 1000, 2) + (u === 'g' ? 'kg' : 'L') : numText(n) + u;
+const sameName = (a, b) => fold(a).trim() === fold(b).trim();
+// 仕入れの単価 [1gか1mLあたりの円, 'g'か'mL']
+const perUnit = x => [x.price / (x.size * UNITS[x.unit][1]), UNITS[x.unit][0]];
+// その日までのいちばん新しい仕入れ。なければ、その後の最初の仕入れ。buysは新しい順に並んでいる
+function buyFor(name, date) {
+  const same = buys.filter(b => sameName(b.name, name));
+  return same.find(b => b.date <= date) ?? same.at(-1) ?? null;
+}
+// 防除1回の原価。計算できない農薬は0円にせず、理由（why）を付けて数える
+function costOf(x) {
+  const lines = x.items.map(i => {
+    const b = buyFor(i.name, x.date), rate = foldRate(i.rate), why = [];
+    if (!b) why.push('仕入れ値が未入力');
+    if (!x.liters) why.push('使用農薬量（L）が未入力');
+    if (!i.rate) why.push('使用濃度が未入力'); else if (!rate) why.push('使用濃度が「○倍」でない');
+    const [per, unit] = b ? perUnit(b) : [null, ''];
+    const amount = x.liters && rate ? x.liters * 1000 / rate : null;
+    return {i, b, per, unit, amount, why, cost: why.length ? null : amount * per};
+  });
+  return {x, lines, miss: lines.filter(l => l.cost == null).length, total: lines.reduce((a, l) => a + (l.cost ?? 0), 0)};
+}
+const openedCost = new Set();
+let buying = null; // 入力中の仕入れ {id, dirty}
+function renderCost() {
+  if ($('paneC').hidden) return;
+  renderSync();
+  const thisYear = today().slice(0, 4), first = !$('cYear').options.length, keep = $('cYear').value;
+  const ys = [...new Set([thisYear, ...sprays.map(x => x.date.slice(0, 4)), ...buys.map(x => x.date.slice(0, 4))])].sort().reverse();
+  $('cYear').replaceChildren(new Option('すべての年', ''), ...ys.map(y => new Option(y + '年', y)));
+  $('cYear').value = first ? thisYear : ys.includes(keep) ? keep : '';
+  const y = $('cYear').value, list = sprays.filter(x => x.date.startsWith(y)).map(costOf), bought = buys.filter(x => x.date.startsWith(y));
+  const total = list.reduce((a, c) => a + c.total, 0), miss = list.filter(c => c.miss).length, none = list.length && list.every(c => c.miss === c.lines.length);
+  $('cSums').replaceChildren(
+    el('div', '防除に使った農薬の原価', el('b', !list.length || none ? '－' : yen(total))),
+    el('div', '農薬を仕入れた金額', el('b', yen(bought.reduce((a, x) => a + x.price * x.count, 0)))));
+  $('cNote').textContent = !sprays.length ? 'まだ防除歴がありません。「防除歴」タブに記録すると、ここに原価が出ます。' : !list.length ? 'この年の防除の記録はありません。'
+    : miss ? `防除${list.length}回のうち${miss}回に、計算できない農薬があります。その分は原価に入っていません。` : `防除${list.length}回の合計です。`;
+  $('cNote').classList.toggle('bad', !!miss);
+
+  const need = [...new Map(list.flatMap(c => c.lines).filter(l => !l.b).map(l => [fold(l.i.name), l.i.name])).values()];
+  $('cNeed').hidden = !need.length;
+  $('cNeed').lastElementChild.replaceChildren(...need.map(n => { const b = el('button', n); b.type = 'button'; b.onclick = () => openBuy(null, n); return b; }));
+
+  const cell = (label, v, note, cls = 'i', warn) => { const t = el('td', '', el('span', v), ...(note ? [el(warn ? 'em' : 'small', note)] : [])); t.dataset.l = label; t.className = cls; return t; };
+  const table = (heads, rows) => el('table', '', el('thead', '', el('tr', '', ...heads.map(h => { const t = el('th', h); t.scope = 'col'; return t; }))), el('tbody', '', ...rows));
+
+  // 畑ごと。まとめて防除した分は面積で分ける。面積のわからない（削除した）畑が混ざる記録は分けられないので、別の行にする
+  $('cUsed').hidden = !list.length;
+  const by = new Map(), other = {n: 0, cost: 0, miss: 0, ok: 0};
+  const areaOfField = f => { const g = fields.find(z => z.id === f.id); return g ? real(g.area) : 0; };
+  for (const c of list) {
+    const areas = c.x.fields.map(areaOfField), sum = areas.reduce((a, v) => a + v, 0), one = c.x.fields.length === 1;
+    if (!one && (!areas.length || areas.some(a => !a))) { other.n++; other.cost += c.total; other.miss += !!c.miss; other.ok += c.miss < c.lines.length; continue; }
+    c.x.fields.forEach((f, n) => {
+      const t = by.get(f.id) ?? by.set(f.id, {id: f.id, name: fieldName(f), area: areas[n], n: 0, cost: 0, miss: 0, ok: 0}).get(f.id);
+      t.n++; t.cost += one ? c.total : c.total * areas[n] / sum; t.miss += !!c.miss; t.ok += c.miss < c.lines.length;
+    });
+  }
+  const missText = n => n ? `${n}回は計算できない分あり` : '';
+  const frow = t => el('tr', '', cell('畑', t.name, districtOf(t.name), 'i n'), cell('防除', `${t.n}回`), cell('原価', t.ok ? yen(t.cost) : '－', missText(t.miss), 'i', true), cell('10aあたり', t.ok && t.area ? yen(t.cost / t.area * 1000) : '－', t.area ? `${numText(t.area / 100)}a` : ''));
+  const rows = DISTRICTS.flatMap(d => [...by.values()].filter(t => districtOf(t.name) === d).sort((a, b) => a.name.localeCompare(b.name, 'ja', {numeric: true}))).map(frow);
+  if (other.n) rows.push(el('tr', '', cell('畑', '畑に分けられない分', '削除した畑を含む記録', 'i n'), cell('防除', `${other.n}回`), cell('原価', other.ok ? yen(other.cost) : '－', missText(other.miss), 'i', true), cell('10aあたり', '－')));
+  $('cFields').replaceChildren(table(['畑', '防除', '原価', '10aあたり'], rows));
+
+  const fold1 = (id, set, parts, body) => {
+    const [date, main, sub, end] = parts, open = set.has(id), g = el('span', sub), line = el('button', '', el('b', slash(date)), el('span', main), g, end), rec = el('div', '', line);
+    g.className = 'g'; end.className = 'c'; line.type = 'button'; line.className = 'fold'; line.id = 'cost-' + id; line.setAttribute('aria-expanded', open);
+    line.onclick = () => { if (!set.delete(id)) set.add(id); renderCost(); $('cost-' + id)?.focus({preventScroll: true}); };
+    rec.className = 'rec';
+    if (open) { const box = el('div', '', ...body()); box.className = 'open'; rec.append(box); }
+    return rec;
+  };
+  const edit = (label, go) => { const b = el('button', '編集'); b.type = 'button'; b.className = 'ghost'; b.setAttribute('aria-label', label); b.onclick = go; return b; };
+  $('cTable').replaceChildren(...list.map(c => {
+    const x = c.x, all = c.miss === c.lines.length, end = el('span', '', el('b', all ? '－' : yen(c.total)), ...(c.miss ? [el('em', all ? '計算できません' : `ほかに${c.miss}件が未計算`)] : []));
+    return fold1(x.id, openedCost, [x.date, x.fields.map(fieldName).join('、') || '－', x.items.map(i => i.name).join('、'), end], () => [
+      el('p', x.liters ? `使用農薬量 ${litersText(x)}（薄めた後の散布液の合計）` : '使用農薬量（L）が未入力です。「編集」から入れると計算できます。'),
+      table(['農薬名', '使用濃度', '使った量', '単価', '原価'], c.lines.map(l => el('tr', '', cell('農薬名', l.i.name, l.i.kind, 'i n'), cell('使用濃度', l.i.rate || '未入力'),
+        cell('使った量', l.amount == null ? '－' : l.unit ? amountText(l.amount, l.unit) : `${numText(l.amount)}（gかmL）`),
+        cell('単価', l.b ? `${numText(l.per, 2)}円/${l.unit}` : '－', l.b ? `${slash(l.b.date)}の仕入れ${l.b.date > x.date ? '（防除より後）' : ''}` : ''),
+        cell('原価', l.cost == null ? '－' : yen(l.cost), l.why.join('、'), 'i', true)))),
+      edit(`${slash(x.date)}の防除の記録を編集`, () => { $('tabB').click(); openLog(x); })]);
+  }));
+  $('cBuys').replaceChildren(...bought.map(x => {
+    const [per, unit] = perUnit(x);
+    return fold1(x.id, openedCost, [x.date, x.name, `${numText(x.size, 3)}${x.unit} ${yen(x.price)} × ${x.count}`, el('span', '', el('b', yen(x.price * x.count)))], () => [
+      el('p', `単価 ${numText(per, 2)}円/${unit}`), ...(x.memo ? [Object.assign(el('p', x.memo), {className: 'note', style: 'white-space:pre-line'})] : []), edit(`${x.name}の仕入れを編集`, () => openBuy(x))]);
+  }));
+  if (!bought.length) $('cBuys').append(Object.assign(el('p', buys.length ? 'この年の仕入れはありません。' : 'まだ仕入れの記録がありません。「仕入れを入力」を押して、農薬名、内容量、値段を入れてください。'), {className: 'note'}));
+}
+$('cYear').onchange = renderCost;
+
+const toNum = v => { const t = v.normalize('NFKC').replace(/[,\s円¥]/g, ''); return /^\d*\.?\d+$|^\d+\.$/.test(t) ? Number(t) : null; };
+function openBuy(x, name = '') {
+  if (buying?.dirty && !confirm('保存していない変更があります。破棄しますか？')) return;
+  buying = {id: x?.id ?? null, dirty: false};
+  $('cTitle').textContent = x ? '仕入れを編集' : '仕入れを入力';
+  $('cName').value = x?.name ?? ''; $('cDate').value = x?.date ?? today();
+  $('cSize').value = x?.size ?? ''; $('cUnit').value = x?.unit ?? ''; $('cPrice').value = x?.price ?? ''; $('cCount').value = x?.count ?? 1;
+  $('cMemo').value = x?.memo ?? ''; $('cErr').textContent = ''; $('cDel').hidden = !x; $('cHits').hidden = true;
+  $('cForm').hidden = false; $('cAdd').hidden = true;
+  if (name) pickBuy(name);
+  showPer();
+  $('paneC').scrollTop = 0;
+  loadDrugs();
+}
+function closeBuy() { buying = null; $('cForm').hidden = true; $('cAdd').hidden = false; renderCost(); }
+// 前にも仕入れた農薬なら、内容量を前回と同じにしておく
+function pickBuy(name) {
+  $('cName').value = name; $('cHits').hidden = true;
+  const last = buys.find(b => sameName(b.name, name));
+  if (last && !$('cSize').value) { $('cSize').value = last.size; $('cUnit').value = last.unit; }
+  showPer();
+}
+const buyNames = () => {
+  const seen = new Map(), put = (name, sub) => { if (!seen.has(fold(name))) seen.set(fold(name), {name, sub, key: fold(name + '\n' + sub)}); };
+  for (const x of sprays) for (const i of x.items) put(i.name, ['防除歴で使用', i.ing].filter(Boolean).join('・'));
+  for (const b of buys) put(b.name, '前に仕入れた農薬');
+  for (const x of drugs ?? []) put(x.name, ingOf(x));
+  return [...seen.values()];
+};
+function showHitsBuy() {
+  const w = fold($('cName').value).trim(), words = w.split(/\s+/).filter(Boolean), list = buyNames().filter(n => words.every(v => n.key.includes(v)));
+  if (w) { const rank = n => fold(n.name).startsWith(w) ? 0 : fold(n.name).includes(w) ? 1 : 2; list.sort((a, b) => rank(a) - rank(b)); }
+  $('cHits').replaceChildren(...list.map(n => { const b = el('button', '', el('b', n.name), el('small', n.sub)); b.type = 'button'; b.onclick = () => { buying.dirty = true; pickBuy(n.name); $('cSize').focus({preventScroll: true}); }; return el('li', '', b); }));
+  $('cHits').hidden = !list.length; $('cHits').scrollTop = 0;
+}
+$('cName').onfocus = $('cName').oninput = () => { showHitsBuy(); loadDrugs().then(() => { if (buying && document.activeElement === $('cName')) showHitsBuy(); }); };
+$('cName').onkeydown = e => {
+  if (e.key === 'Escape') $('cHits').hidden = true;
+  if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $('cHits').hidden = true; $('cSize').focus(); }
+  if (e.key === 'ArrowDown') { e.preventDefault(); $('cHits').querySelector('button')?.focus(); }
+};
+$('cHits').onkeydown = e => {
+  const li = e.target.closest('li');
+  if (e.key === 'Escape') { $('cName').focus(); $('cHits').hidden = true; }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); (e.key === 'ArrowDown' ? li.nextElementSibling?.firstChild : li.previousElementSibling?.firstChild ?? $('cName'))?.focus(); }
+};
+function showPer() {
+  const x = {size: toNum($('cSize').value), unit: $('cUnit').value, price: toNum($('cPrice').value)}, n = toNum($('cCount').value);
+  if (!(x.size > 0) || !x.unit || x.price == null) { $('cPer').textContent = ''; return; }
+  const [per, unit] = perUnit(x);
+  $('cPer').textContent = `単価 ${numText(per, 2)}円/${unit}${n >= 1 ? `、合計 ${yen(x.price * n)}` : ''}`;
+}
+$('cAdd').onclick = () => openBuy(null);
+$('cForm').oninput = () => { buying.dirty = true; showPer(); };
+$('cCancel').onclick = () => { if (!buying.dirty || confirm('保存していない変更があります。破棄しますか？')) closeBuy(); };
+$('cDel').onclick = () => {
+  const x = buys.find(y => y.id === buying.id);
+  if (x && !confirm(`${slash(x.date)}の${x.name}の仕入れを削除しますか？ 元に戻せません。`)) return;
+  if (commitBook(BUY, buys.filter(y => y.id !== buying.id))) { closeBuy(); toast('仕入れの記録を削除しました。'); }
+};
+$('cForm').onsubmit = e => {
+  e.preventDefault();
+  const typed = $('cName').value.trim(), size = toNum($('cSize').value), unit = $('cUnit').value, price = toNum($('cPrice').value), count = toNum($('cCount').value);
+  const err = !typed ? '農薬名を入れてください。' : !$('cDate').value ? '仕入れた日を入れてください。' : !(size > 0 && size < 1e7) ? '内容量は、500のように数字で入れてください。' : !unit ? '内容量の単位を選んでください。'
+    : price == null || price >= 1e9 ? '値段は、3200のように数字で入れてください。' : !(Number.isInteger(count) && count >= 1 && count < 1e6) ? '数は、1以上の整数で入れてください。' : '';
+  $('cErr').textContent = err;
+  if (err) return;
+  const name = buyNames().find(n => sameName(n.name, typed))?.name ?? typed; // 全角・半角などの違いは、候補の書き方にそろえる
+  const old = buys.find(x => x.id === buying.id), now = new Date().toISOString();
+  const x = cleanBuy({id: buying.id, date: $('cDate').value, name, size, unit, price, count, memo: $('cMemo').value.trim(), createdAt: old?.createdAt, updatedAt: old && old.updatedAt >= now ? new Date(Date.parse(old.updatedAt) + 1).toISOString() : now});
+  if (!x) { $('cErr').textContent = '入力を確認してください。'; return; }
+  if (!commitBook(BUY, [...buys.filter(y => y.id !== x.id), x])) return;
+  if ($('cYear').value) $('cYear').value = x.date.slice(0, 4);
+  closeBuy();
+  toast(`${x.name}の仕入れを保存しました。`);
+};
+
+const TABS = {hojo: 'tabF', nouyaku: 'tabN', kisho: 'tabK', boujo: 'tabB', genka: 'tabC'};
 function showTab(t) {
   if (!Object.hasOwn(TABS, t)) t = 'hojo';
   for (const k in TABS) $(TABS[k]).setAttribute('aria-selected', k === t);
   $('side').hidden = $('mapPane').hidden = $('search').hidden = t !== 'hojo';
-  $('paneN').hidden = t !== 'nouyaku'; $('paneK').hidden = t !== 'kisho'; $('paneB').hidden = t !== 'boujo';
+  $('paneN').hidden = t !== 'nouyaku'; $('paneK').hidden = t !== 'kisho'; $('paneB').hidden = t !== 'boujo'; $('paneC').hidden = t !== 'genka';
   if (t === 'nouyaku') loadDrugs();
   else if (t === 'kisho') renderWx();
   else if (t === 'boujo') renderSprays();
+  else if (t === 'genka') renderCost();
   else if (map) { map.invalidateSize(); if (!placed) { placed = true; fit(fields); } }
 }
 let placed = false; // 地図を圃場に合わせたか。隠れている間は合わせられない
@@ -1317,7 +1553,7 @@ for (const k in TABS) $(TABS[k]).onclick = () => { history.replaceState(null, ''
 // FIREBASEの値は公開してよい接続先の情報。読み書きの制限はFirestoreのルール（users/{uid}は本人だけ）で行う。
 const FIREBASE = {apiKey: 'AIzaSyDE4s7_8T1tCNpGkwvnSJ8zcLga1-rbJA8', authDomain: 'saibai-app.firebaseapp.com', projectId: 'saibai-app', appId: '1:792562456157:web:c096b333cbbe8ea44c1fb4'};
 const SDK = 'https://www.gstatic.com/firebasejs/13.5.1/';
-const SYNC = 'saibai:sync'; // {uid, email, pending: {圃場id: 印}, cal: 印, sp: {防除歴id: 印}}
+const SYNC = 'saibai:sync'; // {uid, email, pending: {圃場id: 印}, cal: 印, sp: {防除歴id: 印}, by: {仕入れid: 印}}
 let fb = null, user = null, stop = null, waiting = null, server = {}, syncErr = '';
 const getSync = () => { try { return JSON.parse(read(SYNC)); } catch { return null; } };
 const setSync = v => write(SYNC, JSON.stringify(v));
@@ -1340,7 +1576,7 @@ async function startSync() {
   return fb;
 }
 function onUser(u) {
-  stop?.(); stop = null; waiting = null; server = {}; syncErr = ''; sprayErr = ''; sprayReady = false;
+  stop?.(); stop = null; waiting = null; server = {}; syncErr = ''; for (const b of BOOKS) { b.err = ''; b.ready = false; }
   user = u;
   if (u) {
     const st = getSync();
@@ -1354,10 +1590,10 @@ function onUser(u) {
     const got = (k, pick) => snap => { if (snap.metadata.fromCache || snap.metadata.hasPendingWrites) return; server[k] = pick(snap); if (server.fields && 'cal' in server) applyServer(server); };
     const a = fb.onSnapshot(fb.collection(...home, 'fields'), opt, got('fields', s => s.docs.map(d => fromDoc(d.id, d.data())).filter(Boolean)), fail);
     const b = fb.onSnapshot(fb.doc(...home, 'settings', 'area'), opt, got('cal', s => s.exists() ? {value: cleanCal(s.data().cal)} : null), fail);
-    // 防除歴は圃場と別に読み書きする。片方が失敗しても、もう片方は続けるため
-    const c = fb.onSnapshot(fb.collection(...home, 'sprays'), opt, s => { if (!s.metadata.fromCache && !s.metadata.hasPendingWrites) applySprays(s.docs.map(d => cleanSpray({...d.data(), id: d.id})).filter(Boolean)); },
-      e => { sprayErr = e.code === 'permission-denied' ? '防除歴を共有の保存場所から読めません。Firestoreのルールを確認してください。記録はこの端末に残っています。' : '防除歴の共有の保存場所につながりません。記録はこの端末に残っています。'; renderSync(); });
-    stop = () => { a(); b(); c(); };
+    // 防除歴と仕入れは圃場と別に読み書きする。どれかが失敗しても、ほかは続けるため
+    const c = BOOKS.map(k => fb.onSnapshot(fb.collection(...home, k.key), opt, s => { if (!s.metadata.fromCache && !s.metadata.hasPendingWrites) applyBook(k, s.docs.map(d => k.clean({...d.data(), id: d.id})).filter(Boolean)); },
+      e => { k.err = e.code === 'permission-denied' ? `${k.label}を共有の保存場所から読めません。Firestoreのルールを確認してください。記録はこの端末に残っています。` : `${k.label}の共有の保存場所につながりません。記録はこの端末に残っています。`; renderSync(); }));
+    stop = () => { a(); b(); c.forEach(f => f()); };
   }
   renderSync();
 }
@@ -1388,54 +1624,53 @@ function applyServer(s) {
   const firstLook = !fields.length && list.length;
   fields = list; cal = c; syncErr = '';
   if (selected && !next.has(selected)) selected = null;
-  render();
+  render(); renderCost();
   if (firstLook) fit(fields);
   flush();
 }
-// 防除歴の同期。まだ印（sp）がないときは、手元の記録をすべて未送信として扱う
-let sprayErr = '', sprayReady = false, sendingSprays = false;
-const unsent = st => st.sp ??= Object.fromEntries(sprays.map(x => [x.id, newId()]));
-function applySprays(got) {
+// 防除歴と仕入れの同期。まだ印がないときは、手元の記録をすべて未送信として扱う
+const unsent = (b, st) => st[b.mark] ??= Object.fromEntries(b.list.map(x => [x.id, newId()]));
+function applyBook(b, got) {
   const st = getSync();
   if (!user || !st || st.uid !== user.uid) return;
-  const mine = new Map(sprays.map(x => [x.id, x])), next = new Map(got.map(x => [x.id, x])), sp = unsent(st);
-  for (const id in sp) {
+  const mine = new Map(b.list.map(x => [x.id, x])), next = new Map(got.map(x => [x.id, x])), marks = unsent(b, st);
+  for (const id in marks) {
     const m = mine.get(id), t = next.get(id);
     if (!m) next.delete(id);
-    else if (t && t.updatedAt > m.updatedAt) delete sp[id];
+    else if (t && t.updatedAt > m.updatedAt) delete marks[id];
     else next.set(id, m);
   }
-  if (!writeSprays([...next.values()])) return;
+  if (!writeBook(b, [...next.values()])) return;
   setSync(st);
-  sprayErr = ''; sprayReady = true;
-  renderSprays();
-  flushSprays();
+  b.err = ''; b.ready = true;
+  renderBooks();
+  flushBook(b);
 }
-async function flushSprays() {
+async function flushBook(b) {
   renderSync();
   const st = getSync();
-  if (sendingSprays || !sprayReady || !user || !st || st.uid !== user.uid) return;
-  const ids = Object.keys(unsent(st)).slice(0, 400);
+  if (b.sending || !b.ready || !user || !st || st.uid !== user.uid) return;
+  const ids = Object.keys(unsent(b, st)).slice(0, 400);
   if (!ids.length) return;
-  sendingSprays = true;
+  b.sending = true;
   let sent = false;
   try {
-    const batch = fb.writeBatch(fb.db), mine = new Map(sprays.map(x => [x.id, x]));
+    const batch = fb.writeBatch(fb.db), mine = new Map(b.list.map(x => [x.id, x]));
     for (const id of ids) {
-      const ref = fb.doc(fb.db, 'users', user.uid, 'sprays', id);
+      const ref = fb.doc(fb.db, 'users', user.uid, b.key, id);
       if (mine.has(id)) { const {id: _, ...x} = mine.get(id); batch.set(ref, x); } else batch.delete(ref);
     }
     await batch.commit();
     const now = getSync();
     if (now?.uid === st.uid) {
-      for (const id of ids) if (now.sp?.[id] === st.sp[id]) delete now.sp[id];
+      for (const id of ids) if (now[b.mark]?.[id] === st[b.mark][id]) delete now[b.mark][id];
       setSync(now);
     }
-    sent = true; sprayErr = '';
+    sent = true; b.err = '';
   } catch (e) {
-    sprayErr = e.code === 'resource-exhausted' ? '今日の無料枠を使い切りました。記録はこの端末に残っていて、枠が戻ると送ります。' : '防除歴を共有の保存場所に送れませんでした。記録はこの端末に残っています。';
-  } finally { sendingSprays = false; }
-  if (sent) flushSprays(); else renderSync();
+    b.err = e.code === 'resource-exhausted' ? '今日の無料枠を使い切りました。記録はこの端末に残っていて、枠が戻ると送ります。' : `${b.label}を共有の保存場所に送れませんでした。記録はこの端末に残っています。`;
+  } finally { b.sending = false; }
+  if (sent) flushBook(b); else renderSync();
 }
 let sending = false;
 async function flush() {
@@ -1468,9 +1703,8 @@ async function flush() {
 }
 function renderSync() {
   if (!FIREBASE) return;
-  $('bSync').classList.toggle('bad', !!sprayErr);
-  $('bSync').textContent = sprayErr || (user ? !sprayReady ? '共有の保存場所を確認しています…' : Object.keys(getSync()?.sp ?? {}).length ? '未送信の記録があります。つながると自動で送ります。' : '共有の保存場所と同じ内容です。'
-    : getSync() ? '記録はこの端末に保存しています。ログインとつながると共有の保存場所にも送ります。' : '記録はこの端末だけに保存されています。「圃場登録」の「どの端末でも同じ圃場を出す」からログインすると、ほかの端末でも同じ記録が出ます。');
+  for (const b of BOOKS) { $(b.line).classList.toggle('bad', !!b.err); $(b.line).textContent = b.err || (user ? !b.ready ? '共有の保存場所を確認しています…' : Object.keys(getSync()?.[b.mark] ?? {}).length ? '未送信の記録があります。つながると自動で送ります。' : '共有の保存場所と同じ内容です。'
+    : getSync() ? '記録はこの端末に保存しています。ログインとつながると共有の保存場所にも送ります。' : '記録はこの端末だけに保存されています。「圃場登録」の「どの端末でも同じ圃場を出す」からログインすると、ほかの端末でも同じ記録が出ます。'); }
   const st = getSync(), n = st ? Object.keys(st.pending).length + (st.cal ? 1 : 0) : 0;
   $('syncBox').hidden = $('syncLine').hidden = false;
   $('loginForm').hidden = !!user; $('loggedIn').hidden = !user;
@@ -1497,13 +1731,13 @@ $('forgot').onclick = async () => {
   catch { $('loginErr').textContent = 'メールを送れませんでした。アドレスと接続を確認してください。'; }
 };
 $('logout').onclick = () => fb.signOut(fb.auth);
-addEventListener('online', () => { if (getSync() && FIREBASE) startSync().then(() => { flush(); flushSprays(); }, () => {}); });
+addEventListener('online', () => { if (getSync() && FIREBASE) startSync().then(() => { flush(); BOOKS.forEach(flushBook); }, () => {}); });
 
 // ---- 新しい版への切り替え ----
 // GitHub Pagesの控えは10分残り、iPhoneはアプリを開き直しても前の画面をそのまま出すことがある。
 // 開いたときと画面に戻ったときに最新のHTMLと比べ、違えば読み直す。入力の途中なら読み直さず、ボタンで知らせる。
 const RELOADED = 'saibai:reloaded'; // {id: 新しい版の印, n: 試した回数}。同じ版で読み直しを繰り返さないため
-const typing = () => !!draft || !!log || sending || sendingSprays || !!$('pass').value || ['q', 'nq', 'calArea'].some(id => $(id).value) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
+const typing = () => !!draft || !!log || !!buying || sending || BOOKS.some(b => b.sending) || !!$('pass').value || ['q', 'nq', 'calArea'].some(id => $(id).value) || /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName);
 let checkedAt = 0, checking = false;
 function switchTo(id) {
   let done = null;
@@ -1529,7 +1763,7 @@ async function checkVersion() {
     if (!typing()) { switchTo(h); return; }
     $('fresh').hidden = false;
     $('freshGo').onclick = () => {
-      if ((draft?.dirty || log?.dirty) && !confirm('保存していない変更があります。破棄して新しい版にしますか？')) return;
+      if ((draft?.dirty || log?.dirty || buying?.dirty) && !confirm('保存していない変更があります。破棄して新しい版にしますか？')) return;
       if (!switchTo(h)) $('fresh').hidden = true;
     };
   } catch {} finally { checking = false; } // 圏外などでは今の版のまま使う
@@ -1550,9 +1784,9 @@ addEventListener('pageshow', e => { if (e.persisted) comeBack(); });
 if (/^\?v=\d+$/.test(location.search)) history.replaceState(null, '', location.pathname + location.hash);
 let timer;
 function toast(s) { $('toast').textContent = s; $('toast').hidden = false; clearTimeout(timer); timer = setTimeout(() => { $('toast').hidden = true; }, 6000); }
-addEventListener('storage', e => { if (e.key === DATA && !draft) { fields = loadFields(); render(); } if (e.key === SPRAYS) { sprays = loadSprays(); renderSprays(); } if (e.key === SYNC) renderSync(); });
+addEventListener('storage', e => { if (e.key === DATA && !draft) { fields = loadFields(); render(); } for (const b of BOOKS) if (e.key === b.at) { setBook(b, loadBook(b)); renderBooks(); } if (e.key === SYNC) renderSync(); });
 fields = loadFields();
-sprays = loadSprays();
+for (const b of BOOKS) setBook(b, loadBook(b));
 startMap();
 render();
 showTab(location.hash.slice(1));
